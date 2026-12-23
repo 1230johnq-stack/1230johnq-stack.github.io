@@ -40,6 +40,9 @@ html[lang=en] h1{font-size:min(21px,4.7vw)}
 #say::after{content:'';position:absolute;left:calc(50% + var(--tip,0px) - 7px);bottom:-7px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
 #say.under::after{bottom:auto;top:-7px;border-top:0;border-bottom:7px solid #fff}
 #home{position:absolute;right:14px;bottom:30px;background:#fff}
+#music{position:absolute;left:14px;bottom:30px;width:44px;height:44px;padding:0;border-radius:22px;background:#1d4c56;color:#fff;display:grid;place-items:center}
+#music[aria-pressed=true]{background:#fff;color:var(--red)}
+#music[aria-pressed=true] .off{display:none}
 #nogl{position:absolute;inset:auto 24px 40%;color:#fff;text-align:center}
 #panel{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--snow);border-radius:24px 24px 0 0;margin-top:-20px;position:relative;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;flex-direction:column;gap:14px}
 #panel>*{flex:none}
@@ -88,6 +91,7 @@ dialog::backdrop{background:#021418b0}
     <div id="labels" aria-hidden="true"></div>
     <p id="say" aria-live="polite"></p>
     <header><h1 data-en="Where Is Santa Now?">산타 지금 어디</h1><p id="clock"></p><button id="lang">English</button></header>
+    <button id="music" aria-label="캐롤 켜기" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path class="off" d="M3 3l18 18"/></svg></button>
     <button id="home" hidden data-en="Find Santa">산타 보기</button>
     <p id="nogl" hidden data-en="This device can't draw the 3D globe. You can still follow Santa below.">이 기기에서는 3D 지구본을 그릴 수 없어요. 산타 소식은 아래에서 볼 수 있어요.</p>
   </section>
@@ -16125,9 +16129,50 @@ void main() {
     $("lang").textContent = L("English", "한국어");
     $("lang").lang = L("en", "ko");
     nowKey = listKey = sayKey = "";
+    showTune();
     panel(stateAt(now()));
     if (next) bellSync(true);
   }
+  var tune = new Audio("carols.mp3");
+  tune.loop = true;
+  tune.preload = "none";
+  var wantTune = true;
+  try {
+    wantTune = localStorage.getItem("santa-music") !== "0";
+  } catch {
+  }
+  function showTune() {
+    const on = !tune.paused;
+    $("music").setAttribute("aria-pressed", on);
+    $("music").setAttribute("aria-label", on ? L("캐롤 끄기", "Turn carols off") : L("캐롤 켜기", "Turn carols on"));
+  }
+  tune.onplay = tune.onpause = showTune;
+  tune.onerror = () => $("music").hidden = true;
+  $("music").hidden = false;
+  var playTune = () => {
+    if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: L("캐롤", "Christmas carols"), artist: L("산타 지금 어디", "Where Is Santa Now?") });
+    return tune.play().catch(() => {
+    });
+  };
+  $("music").onclick = () => {
+    wantTune = tune.paused;
+    started = true;
+    wantTune ? playTune() : tune.pause();
+    try {
+      localStorage.setItem("santa-music", wantTune ? "1" : "0");
+    } catch {
+    }
+  };
+  // 브라우저는 화면을 한 번 누르기 전까지 소리를 막는다
+  var started = false;
+  for (const t of ["click", "touchend", "keydown"]) document.addEventListener(t, (e) => {
+    if (started || !wantTune || e.target.closest?.("#music")) return;
+    playTune().then(() => started = !tune.paused);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) tune.pause();
+    else if (started && wantTune) playTune();
+  });
   $("lang").onclick = () => setLang(L("en", "ko"));
   setLang();
   var gl = null;
@@ -16279,10 +16324,10 @@ gl_FragColor=vec4(c,1.);
   var sparks = new Po(sg, new Ar({ size: 0.045, vertexColors: true, map: glow([[0, "#fff"], [0.25, "#fff"], [1, "rgba(255,255,255,0)"]]), transparent: true, depthWrite: false, blending: Ru }));
   sparks.frustumCulled = false;
   scene.add(sparks);
-  var view = { az: 0, el: 0.3, zoom: 1, y: 0, near: 0, on: true, first: true };
+  var view = { az: 0, el: 0.3, zoom: 1, goal: 1, y: 0, near: 0, on: true, first: true };
   function follow() {
     view.on = true;
-    view.zoom = 1;
+    view.goal = 1;
     $("home").hidden = true;
   }
   $("home").onclick = follow;
@@ -16295,7 +16340,11 @@ gl_FragColor=vec4(c,1.);
   var touch = /* @__PURE__ */ new Map();
   var moved = 0;
   var gap = 0;
+  var spread = 0;
   cv2.onpointerdown = (e) => {
+    // 첫 손가락이면 앞서 떼는 신호를 놓친 손가락 기록을 지운다
+    if (e.isPrimary) touch.clear();
+    spread = 0;
     cv2.setPointerCapture(e.pointerId);
     touch.set(e.pointerId, [e.clientX, e.clientY]);
     if (touch.size === 1) moved = 0;
@@ -16315,19 +16364,27 @@ gl_FragColor=vec4(c,1.);
     }
     if (touch.size === 2) {
       const [a, b] = [...touch.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]);
-      if (gap) {
+      if (!spread) spread = g;
+      if (!gap && Math.abs(g - spread) > 18) gap = g;
+      else if (gap) {
         free();
         zoom(g / gap);
+        gap = g;
       }
-      gap = g;
     }
   };
   var zoom = (k) => {
-    view.zoom = Math.min(3.2, Math.max(0.75, view.zoom * k));
+    view.goal = Math.min(3.2, Math.max(0.75, view.goal * k));
   };
+  cv2.onlostpointercapture = (e) => touch.delete(e.pointerId);
+  for (const t of ["touchend", "touchcancel"]) cv2.addEventListener(t, (e) => {
+    if (!e.touches.length) touch.clear();
+  });
+  addEventListener("blur", () => touch.clear());
+  document.addEventListener("gesturestart", (e) => e.preventDefault());
   cv2.onpointerup = cv2.onpointercancel = (e) => {
     touch.delete(e.pointerId);
-    gap = 0;
+    gap = spread = 0;
     if (e.type === "pointerup" && moved < 8) tap(e.clientX - cv2.getBoundingClientRect().left, e.clientY - cv2.getBoundingClientRect().top);
   };
   cv2.addEventListener("wheel", (e) => {
@@ -16619,6 +16676,7 @@ gl_FragColor=vec4(c,1.);
       view.az += wrap(az - view.az) * (snap ? 1 : 1 - Math.exp(-q * dt));
       view.el = snap ? el : damp(view.el, el, q, dt);
     }
+    view.zoom = snap ? view.goal : damp(view.zoom, view.goal, 14, dt);
     const wantNear = view.on && !fly ? 1 : 0;
     view.near = snap ? wantNear : damp(view.near, wantNear, 2.6, dt);
     const half = Math.min(15, Math.atan(Math.tan(15 * Math.PI / 180) * cam.aspect) * 180 / Math.PI) * Math.PI / 180;
