@@ -105,7 +105,7 @@ dialog::backdrop{background:#021418b0}
     <div id="mine"><div><h2 id="mineName"></h2><p id="mineText"></p></div><button id="pick" data-en="Change town">지역 바꾸기</button></div>
     <form id="who" autocomplete="off">
       <label for="name" id="whoText"></label>
-      <div class="row"><input id="name" type="text" maxlength="30" enterkeyhint="done"><button data-en="Tell Santa">산타에게 알리기</button></div>
+      <div class="row"><input id="name" type="text" data-en-label="Name" aria-label="이름" maxlength="30" enterkeyhint="done"><button data-en="Tell Santa">산타에게 알리기</button></div>
     </form>
     <button id="bell" hidden></button>
     <button id="tour" data-en="Preview Santa's route">산타 경로 미리보기</button>
@@ -15896,19 +15896,29 @@ void main() {
     who = localStorage.getItem("santa-name") || "";
   } catch {
   }
-  function whoLine(s30) {
+  function whoNames() {
     const list = who.split(/[,，、&]/).map((n) => n.trim()).filter(Boolean);
-    if (!list.length) return "";
-    const been = s30.phase === "after" || s30.phase === "flying" && s30.h >= mine.leave, here = s30.phase === "flying" && !been && s30.h >= mine.at;
-    if (lang === "en") {
-      const n = list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0], town2 = T(mine.name), gift = list.length > 1 ? "presents" : "present";
-      return been ? `I left the ${gift} for ${n} in ${town2}. Merry Christmas!` : here ? `Shh… leaving the ${gift} for ${n} right now!` : `${n} in ${town2}? I'll take good care of your ${gift}, ho ho!`;
-    }
+    if (lang === "en") return { many: list.length > 1, text: list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0] || "" };
     const jong = (n) => {
       const c = n.charCodeAt(n.length - 1) - 44032;
       return c >= 0 && c < 11172 && c % 28 > 0;
     };
-    const n2 = list.map((n, i) => n + (jong(n) ? "이" : "") + (i < list.length - 1 ? /[가-힣]$/.test(n) ? "랑 " : "하고 " : "")).join("");
+    return { many: list.length > 1, text: list.map((n, i) => n + (jong(n) ? "이" : "") + (i < list.length - 1 ? /[가-힣]$/.test(n) ? "랑 " : "하고 " : "")).join("") };
+  }
+  function whoLabel(been) {
+    const { text: n, many } = whoNames(), town2 = T(mine.name);
+    if (been && n) return L(`산타가 ${town2}에 들러 ${n} 선물을 두고 갔어요. 메리 크리스마스!`, `Santa stopped by ${town2} and left the ${many ? "presents" : "present"} for ${n}. Merry Christmas!`);
+    if (lang === "en") return n ? `On the way to ${town2}, Santa will be sure to bring the ${many ? "presents" : "present"} for ${n}. You've been good this year, right?` : `Tell Santa your name, and he'll be sure to bring your present on the way to ${town2}. You've been good this year, right?`;
+    return `${n ? "" : "이름을 알려 주면 "}산타가 ${town2} 가는 길에 ${n ? n + " " : ""}선물을 꼭 챙길게요. 물론 착한 일 많이 했겠죠?`;
+  }
+  function whoLine(s30) {
+    const { text: n2, many } = whoNames();
+    if (!n2) return "";
+    const been = s30.phase === "after" || s30.phase === "flying" && s30.h >= mine.leave, here = s30.phase === "flying" && !been && s30.h >= mine.at;
+    if (lang === "en") {
+      const town2 = T(mine.name), gift = many ? "presents" : "present";
+      return been ? `I left the ${gift} for ${n2} in ${town2}. Merry Christmas!` : here ? `Shh… leaving the ${gift} for ${n2} right now!` : `${n2} in ${town2}? I'll take good care of your ${gift}, ho ho!`;
+    }
     return been ? `${mine.name} 사는 ${n2} 선물은 잘 두고 왔단다!` : here ? `쉿, ${n2} 선물을 살짝 두고 가는 중이야!` : `${mine.name} 사는 ${n2} 거는 내가 잘 챙길게~ 허허!`;
   }
   function quip(s30) {
@@ -15951,7 +15961,7 @@ void main() {
       $("go").textContent = L(`출발은 ${mdhm(startTime(y))}`, `Takeoff: ${mdhm(startTime(y))}`);
     }
     const eta = cityTime(mine, y), leave = base(y) + mine.leave * H2;
-    $("whoText").textContent = L(`이름을 알려 주면 산타가 ${mine.name} 선물을 챙겨요`, `Tell Santa your name, and he'll look after your present in ${T(mine.name)}`);
+    $("whoText").textContent = whoLabel(t >= leave);
     $("mineName").textContent = L(`우리 동네 ${mine.name}`, `My town: ${T(mine.name)}`);
     const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const where = hm2(eta, local) === hm2(eta, mine.tz) ? "" : L(` (${mine.name} 시각)`, ` (${T(mine.name)} time)`);
@@ -16031,6 +16041,7 @@ void main() {
     $("panel").scrollTo({ top: 0 });
     follow();
     forced = null;
+    panel(stateAt(now()));
     const line = whoLine(stateAt(now()));
     if (line) {
       wave = 2.2;
