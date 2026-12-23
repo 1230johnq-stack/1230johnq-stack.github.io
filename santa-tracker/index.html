@@ -58,6 +58,10 @@ html[lang=en] h1{font-size:min(21px,4.7vw)}
 #mine{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;border-radius:18px;background:#e3f0f2}
 #mine button{background:#fff;flex:none;font-size:16px}
 #mineText{font-size:15px;color:#2e484e}
+#who{display:grid;gap:8px;padding:14px;border-radius:18px;background:#e3f0f2}
+#who label{font-size:15px;color:#2e484e}
+#who input{flex:1;min-height:46px;font:inherit;padding:8px 14px;border:2px solid #b7d0d4;border-radius:14px;background:#fff;color:var(--ink)}
+#who button{flex:none;background:#fff;font-size:16px}
 #tour{background:var(--red);color:#fff;font-size:19px;min-height:52px}
 #list{list-style:none}
 #list li{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:16px}
@@ -95,11 +99,15 @@ dialog::backdrop{background:#021418b0}
     </div>
     <div id="now"></div>
     <div id="mine"><div><h2 id="mineName"></h2><p id="mineText"></p></div><button id="pick" data-en="Change town">지역 바꾸기</button></div>
+    <form id="who" autocomplete="off">
+      <label for="name" id="whoText"></label>
+      <div class="row"><input id="name" type="text" maxlength="30" enterkeyhint="done"><button data-en="Tell Santa">산타에게 알리기</button></div>
+    </form>
     <button id="bell" hidden></button>
     <button id="tour" data-en="Preview Santa's route">산타 경로 미리보기</button>
     <h2 id="listTitle"></h2>
     <ol id="list"></ol>
-    <footer><p data-en="Santa's location and present count are imaginary, just for fun. We don't collect personal data. Your town and language are saved only on this device.">산타의 위치와 선물 수는 상상으로 만든 재미용이에요. 개인정보를 모으지 않으며, 고른 지역과 언어는 이 기기에만 저장돼요.</p></footer>
+    <footer><p data-en="Santa's location and present count are imaginary, just for fun. We don't collect personal data. The name, town and language you choose are saved only on this device.">산타의 위치와 선물 수는 상상으로 만든 재미용이에요. 개인정보를 모으지 않으며, 입력한 이름과 고른 지역, 언어는 이 기기에만 저장돼요.</p></footer>
   </section>
 </main>
 <dialog id="regions" aria-label="우리 동네 고르기" data-en-label="Pick your town">
@@ -15879,10 +15887,32 @@ void main() {
   function say(text, sec = 5) {
     forced = { text, until: performance.now() + sec * 1e3 };
   }
+  var who = "";
+  try {
+    who = localStorage.getItem("santa-name") || "";
+  } catch {
+  }
+  function whoLine(s30) {
+    const list = who.split(/[,，、&]/).map((n) => n.trim()).filter(Boolean);
+    if (!list.length) return "";
+    const been = s30.phase === "after" || s30.phase === "flying" && s30.h >= mine.leave, here = s30.phase === "flying" && !been && s30.h >= mine.at;
+    if (lang === "en") {
+      const n = list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list.at(-1)}` : list[0], town2 = T(mine.name), gift = list.length > 1 ? "presents" : "present";
+      return been ? `I left the ${gift} for ${n} in ${town2}. Merry Christmas!` : here ? `Shh… leaving the ${gift} for ${n} right now!` : `${n} in ${town2}? I'll take good care of your ${gift}, ho ho!`;
+    }
+    const jong = (n) => {
+      const c = n.charCodeAt(n.length - 1) - 44032;
+      return c >= 0 && c < 11172 && c % 28 > 0;
+    };
+    const n2 = list.map((n, i) => n + (jong(n) ? "이" : "") + (i < list.length - 1 ? /[가-힣]$/.test(n) ? "랑 " : "하고 " : "")).join("");
+    return been ? `${mine.name} 사는 ${n2} 선물은 잘 두고 왔단다!` : here ? `쉿, ${n2} 선물을 살짝 두고 가는 중이야!` : `${mine.name} 사는 ${n2} 거는 내가 잘 챙길게~ 허허!`;
+  }
   function quip(s30) {
     if (forced && performance.now() < forced.until) return forced.text;
     forced = null;
     const slot = Math.floor(performance.now() / 9e3);
+    const own = whoLine(s30);
+    if (own && (slot % 3 === 0 || s30.dwelling && s30.from === mine)) return own;
     if (s30.phase === "before") return BEFORE[slot % BEFORE.length];
     if (s30.phase === "after") return AFTER[slot % AFTER.length];
     if (s30.dwelling) return CITY[s30.from.name] && slot % 2 === 0 ? CITY[s30.from.name] : DROP[slot % DROP.length];
@@ -15917,6 +15947,7 @@ void main() {
       $("go").textContent = L(`출발은 ${mdhm(startTime(y))}`, `Takeoff: ${mdhm(startTime(y))}`);
     }
     const eta = cityTime(mine, y), leave = base(y) + mine.leave * H2;
+    $("whoText").textContent = L(`이름을 알려 주면 산타가 ${mine.name} 선물을 챙겨요`, `Tell Santa your name, and he'll look after your present in ${T(mine.name)}`);
     $("mineName").textContent = L(`우리 동네 ${mine.name}`, `My town: ${T(mine.name)}`);
     const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const where = hm2(eta, local) === hm2(eta, mine.tz) ? "" : L(` (${mine.name} 시각)`, ` (${T(mine.name)} time)`);
@@ -15983,6 +16014,24 @@ void main() {
   $("close").onclick = () => $("regions").close();
   $("regions").onclick = (e) => {
     if (e.target === $("regions")) $("regions").close();
+  };
+  $("name").value = who;
+  $("who").onsubmit = (e) => {
+    e.preventDefault();
+    who = $("name").value.trim();
+    try {
+      localStorage.setItem("santa-name", who);
+    } catch {
+    }
+    $("name").blur();
+    $("panel").scrollTo({ top: 0 });
+    follow();
+    forced = null;
+    const line = whoLine(stateAt(now()));
+    if (line) {
+      wave = 2.2;
+      say(line, 8);
+    }
   };
   $("find").oninput = found;
   $("found").onclick = (e) => {
@@ -16070,6 +16119,8 @@ void main() {
       e.dataset.koLabel ??= e.getAttribute("aria-label");
       e.setAttribute("aria-label", L(e.dataset.koLabel, e.dataset.enLabel));
     });
+    $("name").placeholder = L("이름 (여럿이면 쉼표로)", "Name (commas for more)");
+    forced = null;
     $("find").placeholder = L("도시나 나라 이름", "City or country");
     $("lang").textContent = L("English", "한국어");
     $("lang").lang = L("en", "ko");
@@ -16360,6 +16411,21 @@ gl_FragColor=vec4(c,1.);
   var ry2 = new ze();
   var UP = new V(0, 1, 0);
   var yaw = 0;
+  var yawV = 0;
+  var side = 0;
+  var heading = new V();
+  // 미리보기는 도시를 1초에 두 곳쯤 지나므로, 앞뒤 구간을 섞어 길을 둥글게 만든다
+  function glide(t, y) {
+    const lo2 = base(y) + START * H2, hi2 = base(y) + END * H2 - 1, sum = new V();
+    let lift = 0, all = 0;
+    for (let j = -5; j <= 5; j++) {
+      const q = stateAt(Math.min(hi2, Math.max(lo2, t + j * 0.13 * 1e3 * TOUR))), w = 1 + Math.cos(Math.PI * j / 6);
+      sum.addScaledVector(new V(...q.pos), w);
+      lift += w * (q.dwelling ? 0 : Math.sin(Math.PI * q.k) * Math.min(0.1, q.span * 0.12));
+      all += w;
+    }
+    return { p: sum.normalize(), lift: lift / all };
+  }
   var tilt = 0;
   var hover = 0;
   var last = performance.now();
@@ -16397,7 +16463,7 @@ gl_FragColor=vec4(c,1.);
       tick = 0;
       panel(s30);
     }
-    const words = touring && fly ? "" : T(quip(s30));
+    const words = touring && fly && !(forced && performance.now() < forced.until) ? "" : T(quip(s30));
     if (words !== saying) {
       saying = words;
       $("say").textContent = words;
@@ -16412,11 +16478,12 @@ gl_FragColor=vec4(c,1.);
     town.visible = true;
     if (fly) {
       hover = damp(hover, s30.dwelling && !touring ? 1 : 0, 2, dt);
-      const g = new V(...s30.pos).applyMatrix4(earth.matrixWorld).normalize(), a = still ? 0 : sec * 0.9, f = frame(g, 0);
+      const path = touring ? glide(now(), pv2.y) : null;
+      const g = (path ? path.p.clone() : new V(...s30.pos)).applyMatrix4(earth.matrixWorld).normalize(), a = still ? 0 : sec * 0.9, f = frame(g, 0);
       g.addScaledVector(new V().setFromMatrixColumn(f, 0), Math.cos(a) * 0.13 * hover).addScaledVector(new V().setFromMatrixColumn(f, 2), -Math.sin(a) * 0).addScaledVector(new V().setFromMatrixColumn(f, 1), Math.sin(a) * 0.01 * hover);
       const north = new V().setFromMatrixColumn(frame(g, 1), 1);
       g.addScaledVector(north, Math.sin(a) * 0.06 * hover + 0.02).normalize();
-      const lift = 1.13 + (s30.dwelling ? 0 : Math.sin(Math.PI * s30.k) * Math.min(0.1, s30.span * 0.12)) + (still ? 0 : Math.sin(sec * 2.3) * 6e-3);
+      const lift = 1.13 + (path ? path.lift : s30.dwelling ? 0 : Math.sin(Math.PI * s30.k) * Math.min(0.1, s30.span * 0.12)) + (still ? 0 : Math.sin(sec * 2.3) * 6e-3);
       prev.copy(pos);
       const goal = g.multiplyScalar(lift);
       if (snap) pos.copy(goal);
@@ -16424,17 +16491,23 @@ gl_FragColor=vec4(c,1.);
         pos.lerp(goal, 1 - Math.exp(-(touring ? 9 : 5) * dt));
         pos.setLength(Math.max(1.1, pos.length()));
       }
-      const f2 = frame(pos, 0.62), v = pos.clone().sub(prev), east = v.dot(new V().setFromMatrixColumn(f2, 0)), nor = v.dot(new V().setFromMatrixColumn(f2, 1));
-      let dirE = east, dirN = nor;
-      if (hover < 0.3 && !touring) {
-        const to2 = new V(...vec(s30.to)).applyMatrix4(earth.matrixWorld).sub(pos);
-        dirE = to2.dot(new V().setFromMatrixColumn(f2, 0));
-        dirN = to2.dot(new V().setFromMatrixColumn(f2, 1));
+      const f2 = frame(pos, 0.62), dir = new V();
+      if (touring) dir.copy(glide(now() + 700 * TOUR, pv2.y).p).sub(glide(now() - 300 * TOUR, pv2.y).p).applyMatrix4(earth.matrixWorld);
+      else dir.set(...vec(s30.to)).applyMatrix4(earth.matrixWorld).sub(pos);
+      if (dir.lengthSq() > 1e-8) heading.lerp(dir.normalize(), snap ? 1 : 1 - Math.exp(-4 * dt));
+      const dirE = heading.dot(new V().setFromMatrixColumn(f2, 0)), dirN = heading.dot(new V().setFromMatrixColumn(f2, 1));
+      if (Math.abs(dirE) > 0.22 || snap) side = dirE > 0 ? Math.PI : 0;
+      if (snap) {
+        yaw = side;
+        yawV = 0;
+      } else {
+        const w = 4.2, x = yaw - side, c = yawV + w * x, e = Math.exp(-w * dt);
+        yaw = side + (x + c * dt) * e;
+        yawV = (yawV - w * c * dt) * e;
       }
-      if (Math.abs(dirE) > 1e-5) yaw = damp(yaw, dirE > Math.abs(dirN) * 0.25 ? Math.PI : 0, 5, dt);
-      tilt = damp(tilt, Math.atan2(dirN, Math.abs(dirE) + 1e-6) * 0.38, 4, dt);
+      tilt = damp(tilt, Math.atan2(dirN, Math.abs(dirE) + 0.25) * 0.38, 3, dt);
       quat.setFromRotationMatrix(f2);
-      team.quaternion.copy(quat).multiply(ry2.setFromAxisAngle(new V(0, 0, 1), -tilt * Math.cos(yaw))).multiply(ry2.setFromAxisAngle(UP, yaw));
+      team.quaternion.copy(quat).multiply(ry2.setFromAxisAngle(new V(0, 0, 1), -tilt * Math.cos(yaw))).multiply(ry2.setFromAxisAngle(UP, yaw)).multiply(ry2.setFromAxisAngle(new V(1, 0, 0), yawV * 0.07));
       team.position.copy(pos);
       team.scale.setScalar(TS);
       team.santa.visible = true;
