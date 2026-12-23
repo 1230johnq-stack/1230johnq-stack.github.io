@@ -18,7 +18,7 @@ h2{font-size:20px;line-height:1.25}
 button{font-size:17px;min-height:44px;padding:8px 16px;border:0;border-radius:14px;background:#dcebed;color:var(--ink);cursor:pointer;touch-action:manipulation}
 button:active{transform:scale(.98)}
 :focus-visible{outline:3px solid #2b8ea6;outline-offset:2px}
-main{height:100%;display:flex;flex-direction:column}
+main{height:calc(100% - var(--ad,0px));display:flex;flex-direction:column}
 #sky{position:relative;flex:0 0 57%;overflow:hidden;background:radial-gradient(circle at 50% 60%,#0d4450,var(--night) 72%)}
 #globe{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
 header{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;color:#fff;pointer-events:none}
@@ -46,6 +46,8 @@ html[lang=en] h1{font-size:min(21px,4.7vw)}
 #nogl{position:absolute;inset:auto 24px 40%;color:#fff;text-align:center}
 #panel{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--snow);border-radius:24px 24px 0 0;margin-top:-20px;position:relative;padding:18px 18px calc(env(safe-area-inset-bottom,0px) + 18px);display:flex;flex-direction:column;gap:14px}
 #panel>*{flex:none}
+#ad{position:fixed;left:0;right:0;bottom:0;height:var(--ad,0px);padding-bottom:env(safe-area-inset-bottom,0px);background:#fff;border-top:1px solid var(--line);display:grid;place-items:center;color:var(--soft);font-size:13px;overflow:hidden}
+body.ads #panel{padding-bottom:18px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #preview{background:var(--night);color:#fff;border-radius:18px;padding:12px 14px;display:grid;gap:8px}
 #preview button{background:#1d4c56;color:#fff}#preview #live{background:var(--red)}
@@ -114,6 +116,7 @@ dialog::backdrop{background:#021418b0}
     <footer><p data-en="Santa's location and present count are imaginary, just for fun. We don't collect personal data. The name, town and language you choose are saved only on this device.">산타의 위치와 선물 수는 상상으로 만든 재미용이에요. 개인정보를 모으지 않으며, 입력한 이름과 고른 지역, 언어는 이 기기에만 저장돼요.</p></footer>
   </section>
 </main>
+<aside id="ad" aria-label="광고" data-en-label="Advertisement" hidden></aside>
 <dialog id="regions" aria-label="우리 동네 고르기" data-en-label="Pick your town">
   <div class="row"><h2 data-en="Pick your town">우리 동네 고르기</h2><button id="close" data-en="Close">닫기</button></div>
   <input id="find" type="search" placeholder="도시나 나라 이름" autocomplete="off" aria-label="도시나 나라 찾기" data-en-label="Search city or country">
@@ -16184,6 +16187,21 @@ void main() {
     if (document.hidden) tune.pause();
     else if (started && wantTune) playTune();
   });
+  // 광고 자리. 앱에서 광고가 실제로 뜬 뒤 santaAdSpace(높이)를 부르면 자리가 생기고, 0이면 사라진다.
+  // 웹에서는 부르지 않으므로 보이지 않는다. ?ad=60 은 자리 확인용.
+  globalThis.santaAdSpace = (h) => {
+    h = Math.min(120, Math.max(0, Math.round(+h || 0)));
+    document.documentElement.style.setProperty("--ad", h ? `calc(${h}px + env(safe-area-inset-bottom, 0px))` : "0px");
+    document.body.classList.toggle("ads", h > 0);
+    $("ad").hidden = !h;
+  };
+  {
+    const h = parseInt(new URLSearchParams(location.search).get("ad"));
+    if (h > 0) {
+      santaAdSpace(h);
+      $("ad").textContent = `광고 자리 ${Math.min(120, h)}px`;
+    }
+  }
   $("lang").onclick = () => setLang(L("en", "ko"));
   setLang();
   var gl = null;
