@@ -130,8 +130,8 @@ async function reward(ids) {
   for (const h of G.party) if (h.hp > 0) { const m = stat(h).mmax; h.mp = Math.min(m, h.mp + Math.round(m * .12)); } // 이기면 숨을 돌려 MP가 조금 찬다
   if (FAST) return;
   Snd.play(''); Snd.fx('win'); await wait(500);
-  const l = [`EXP +${xp}   ${gold} G`, ...Object.entries(drops).map(([k, n]) => `${IT[k].n} ${n}개`)], ids_ = Object.keys(drops);
-  await panel(() => { const h = l.length * 18 + 34, y = H / 2 - h / 2; box(24, y, W - 48, h); txt('VICTORY!', W / 2, y + 9, '#ffe08a', { f: FB, al: 'center' }); l.forEach((s, i) => { txt(s, W / 2 + (i ? 9 : 0), y + 28 + i * 18, '#fdf6e3', { al: 'center' }); if (i) itemPic(ids_[i - 1], W / 2 - 11 - tw(s) / 2, y + 25 + i * 18); }); });
+  const l = [`EXP +${xp}   ${gold} G`, ...Object.entries(drops).map(([k, n]) => `${IT[k].n} ${n}개`)], ids_ = Object.keys(drops), say1 = brag();
+  await panel(() => { const h = l.length * 18 + 34, y = H / 2 - h / 2; box(24, y, W - 48, h); txt('VICTORY!', W / 2, y + 9, '#ffe08a', { f: FB, al: 'center' }); l.forEach((s, i) => { txt(s, W / 2 + (i ? 9 : 0), y + 28 + i * 18, '#fdf6e3', { al: 'center' }); if (i) itemPic(ids_[i - 1], W / 2 - 11 - tw(s) / 2, y + 25 + i * 18); }); if (say1) drawBrag(say1, y + h + 6); });
   for (const [h, sk, lv] of ups) { Snd.fx('level'); const s = stat(h); await panel(() => { const y = H / 2 - 52 - sk.length * 8, hh = 92 + sk.length * 16; box(20, y, W - 40, hh); g.drawImage(FACE[h.id], 26, y + 10); txt('LEVEL UP!', 90, y + 5, '#ffb86a', { f: F9 }); txt(`${HERO[h.id].n} Lv${lv}`, 90, y + 18, '#ffe08a', { f: FB }); txt(`HP ${s.max}  MP ${s.mmax}`, 90, y + 34); txt(`공격 ${s.atk}  방어 ${s.def}`, 90, y + 48); txt(`마력 ${s.mag}  속도 ${s.spd}`, 90, y + 62); sk.forEach((k, i) => txt(skAt(k, skRank({ ...h, lv }, k)).rank ? `스킬 성장 「${skOf({ ...h, lv }, k).n}」` : `새 스킬 「${SK[k].n}」`, W / 2, y + 78 + i * 16, '#a8f0c0', { al: 'center' })); }); }
 }
 

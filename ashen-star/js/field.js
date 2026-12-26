@@ -51,7 +51,7 @@ function loadMap(id, x, y, dir) {
   if (x == null) { x = M.w >> 1; y = M.h - 2; }
   if (M.blocked(x, y)) { let q = null; for (let b = 0; b < M.h; b++) for (let a = 0; a < M.w; a++) if (!M.blocked(a, b) && (!q || dist(q, { x, y }) > dist({ x: a, y: b }, { x, y }))) q = { x: a, y: b }; x = q.x; y = q.y; } // 지도가 바뀐 옛 저장 기록이 벽 속에서 시작하지 않게
   P = { x, y, dir: dir ?? 0, t: 1, fx: x, fy: y, wk: 0 }; G.x = x; G.y = y; G.dir = P.dir; for (const m of M.mons) if (M.blocked(m.x, m.y)) { let best = null; for (let b = 0; b < M.h; b++) for (let a = 0; a < M.w; a++) if (!M.blocked(a, b)) { const q = dist(m, { x: a, y: b }); if (!best || q < best.q) best = { a, b, q }; } m.x = m.px = m.hx = best.a; m.y = m.py = m.hy = best.b; }
-  trail = G.party.slice(1).map(() => ({ x, y, fx: x, fy: y, dir: P.dir })); route = null; goal_ = null; grace = 1.2; M.bg = renderGround(M);
+  trail = G.party.slice(1).map(() => ({ x, y, fx: x, fy: y, dir: P.dir })); petHome(); route = null; goal_ = null; grace = 1.2; M.bg = renderGround(M);
   Snd.play(typeof d.music === 'function' ? d.music() : d.music); if (banner?.s !== d.n) banner = { s: d.n, t: now }; parts.length = 0;
 }
 async function goMap(id, x, y, dir) {
@@ -65,6 +65,8 @@ function step(d) {
   P.dir = d; const x = P.x + DV[d][0], y = P.y + DV[d][1]; if (M.blocked(x, y)) { M.push?.(x, y, d); return false; }
   const m = M.mons.find(m => m.x === x && m.y === y); if (m && grace <= 0) { route = null; hitMon(m); return false; }
   let px = P.x, py = P.y; for (const t of trail) { const a = t.x, b = t.y; t.fx = a; t.fy = b; if (a !== px || b !== py) t.dir = dirTo(t, { x: px, y: py }); t.x = px; t.y = py; px = a; py = b; }
+  if (pet) { pet.fx = pet.x; pet.fy = pet.y; if (pet.x !== px || pet.y !== py) pet.dir = dirTo(pet, { x: px, y: py }); pet.x = px; pet.y = py; }
+  petStep();
   P.fx = P.x; P.fy = P.y; P.x = x; P.y = y; P.t = 0; G.x = x; G.y = y; G.dir = d; return true;
 }
 const inR = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
@@ -124,7 +126,7 @@ function drawField() {
   const em = (o, x, y) => { if (o.em) { box(x - 8, y - 48, 16, 17); txt(o.em.s, x, y - 46, '#ffe08a', { al: 'center', f: FB }); } };
   for (const n of M.npcs) { const X = n.px * T + 8 - cam.x, Y = n.py * T + 14 - cam.y; L.push({ y: n.py * T + 14, d: () => { drawSpr(g, n.s, X, Y, n.dir, n.wk ? 1 + Math.floor(now / 140) % 2 : SPR[n.s].kind === 'mon' ? Math.floor(now / 420) % 2 : 0, { scale: n.scale || 1, alpha: n.a }); em(n, X, Y); } }); }
   for (const m of M.mons) { const X = m.px * T + 8 - cam.x, Y = m.py * T + 14 - cam.y; L.push({ y: m.py * T + 14, d: () => { drawSpr(g, m.s, X, Y, m.dir, SPR[m.s].kind === 'mon' ? Math.floor(now / 300) % 2 : m.wk ? 1 + Math.floor(now / 140) % 2 : 0, { lift: EN[m.ids[0]].fly ? 5 : 0 }); if (m.alert) txt('!', X, Y - 39, '#ff8a5a', { al: 'center', f: FB, ol: 1 }); } }); }
-  const wf = e < 1 ? 1 + Math.floor(P.wk / .11) % 2 : 0; if (!P.hide) { trail.slice(0, G.party.length - 1).forEach((t, i, l) => { if ([P, ...l.slice(0, i)].some(q => q.x === t.x && q.y === t.y) && (e >= 1 || t.fx === t.x && t.fy === t.y)) return; const X = (t.fx + (t.x - t.fx) * e) * T + 8, Y = (t.fy + (t.y - t.fy) * e) * T + 14; L.push({ y: Y - .5 - i * .1, d: () => drawSpr(g, G.party[i + 1].id, X - cam.x, Y - cam.y, t.dir, wf) }); }); L.push({ y: py + 14, d: () => { drawSpr(g, 'rian', px + 8 - cam.x, py + 14 - cam.y, P.dir, wf); em(P, px + 8 - cam.x, py + 14 - cam.y); } }); }
+  const wf = e < 1 ? 1 + Math.floor(P.wk / .11) % 2 : 0; if (!P.hide) { trail.slice(0, G.party.length - 1).forEach((t, i, l) => { if ([P, ...l.slice(0, i)].some(q => q.x === t.x && q.y === t.y) && (e >= 1 || t.fx === t.x && t.fy === t.y)) return; const X = (t.fx + (t.x - t.fx) * e) * T + 8, Y = (t.fy + (t.y - t.fy) * e) * T + 14; L.push({ y: Y - .5 - i * .1, d: () => drawSpr(g, G.party[i + 1].id, X - cam.x, Y - cam.y, t.dir, wf) }); }); if (pet && F('sera') && !([P, ...trail].some(q => q.x === pet.x && q.y === pet.y) && (e >= 1 || pet.fx === pet.x && pet.fy === pet.y))) { const X = (pet.fx + (pet.x - pet.fx) * e) * T + 8, Y = (pet.fy + (pet.y - pet.fy) * e) * T + 14, hop = e < 1 ? Math.round(Math.sin(e * Math.PI) * 4) : 0; L.push({ y: Y - 3, d: () => { drawSpr(g, petSpr(), X - cam.x, Y - cam.y, pet.dir, Math.floor(now / 350) % 2, { scale: .8, lift: hop }); const v = (now - (pet.love ?? -9999)) / 1500; if (v < 1) heart(X - cam.x, Y - cam.y - 24 - v * 8, 1 - v * v); } }); } L.push({ y: py + 14, d: () => { drawSpr(g, 'rian', px + 8 - cam.x, py + 14 - cam.y, P.dir, wf); em(P, px + 8 - cam.x, py + 14 - cam.y); } }); }
   L.sort((a, b) => a.y - b.y).forEach(o => o.d());
   for (const o of M.objs) if (o.o === 'bit' || o.o === 'page') { const a = Math.sin(now / 420 + o.x * 2 + o.y), X = o.x * T + 8 - cam.x, Y = o.y * T + 6 - cam.y, r = 1 + Math.round(a * 3); if (a > .1) { g.fillStyle = o.o === 'bit' ? '#fff6c0' : '#ffffff'; g.fillRect(X - r, Y, r * 2 + 1, 1); g.fillRect(X, Y - r, 1, r * 2 + 1); } }
   M.over?.(); weather(); lighting(px, py);
@@ -154,13 +156,13 @@ function partyPanel(x, y, w, sel) {
 const dim = () => { g.fillStyle = 'rgba(10,6,18,.72)'; g.fillRect(0, 0, W, H); };
 async function pickHero(title, filt = () => true) { const l = G.party.filter(filt); if (!l.length) return null; if (l.length === 1 && G.party.length === 1) return l[0]; const r = await menu(l.map(h => { const s = stat(h); return { t: HERO[h.id].n, r: `${h.hp}/${s.max}  ${h.mp}/${s.mmax}` }; }), { title, w: 176, under: dim }); return r < 0 ? null : l[r]; }
 async function mainMenu() {
-  Snd.fx('ok'); save('a'); let sel = 0;
+  Snd.fx('ok'); save('a'); let sel = 0; const L = ['지도', '아이템', '스킬', '장비', '상태', '컬렉션', ...(petOn() ? ['말랑이'] : []), '설정', '타이틀로'];
   for (; ;) {
     const gl = wrap(goalText(), W - 28), under = () => { dim(); partyPanel(82, 4, W - 86); const y = H - 22 - gl.length * 14; box(4, y, W - 8, gl.length * 14 + 18); gl.forEach((s, i) => txt(s, 14, y + 9 + i * 14, '#fff3c8')); box(4, 155, 76, 38); txt(G.gold + ' G', 73, 160, '#ffe08a', { al: 'right' }); txt(hms(G.time), 73, 175, '#cfe0ff', { al: 'right' }); };
-    sel = await menu(['지도', '아이템', '스킬', '장비', '상태', '컬렉션', '설정', '타이틀로'].map(t => ({ t })), { x: 4, y: 4, w: 76, under, sel }); if (sel < 0) return;
-    if (sel === 0) await mapMenu(); if (sel === 1) await itemMenu(); if (sel === 2) await skillMenu(); if (sel === 3) await equipMenu(); if (sel === 4) await statMenu(); if (sel === 5) await collectMenu(); if (sel === 6) await optMenu();
+    sel = await menu(L.map(t => ({ t })), { x: 4, y: 4, w: 76, rh: L.length > 8 ? 15 : 17, under, sel }); if (sel < 0) return; const on = L[sel];
+    if (sel === 0) await mapMenu(); if (sel === 1) await itemMenu(); if (sel === 2) await skillMenu(); if (sel === 3) await equipMenu(); if (sel === 4) await statMenu(); if (sel === 5) await collectMenu(); if (on === '말랑이') await petMenu(); if (on === '설정') await optMenu();
     save('a');
-    if (sel === 7 && await menu([{ t: '타이틀로 가기' }, { t: '계속 플레이하기' }], { title: '지금까지의 진행은 저장되었습니다', under: dim, w: 216 }) === 0) throw new Restart();
+    if (on === '타이틀로' && await menu([{ t: '타이틀로 가기' }, { t: '계속 플레이하기' }], { title: '지금까지의 진행은 저장되었습니다', under: dim, w: 216 }) === 0) throw new Restart();
   }
 }
 const infoBar = (f, pic) => i => { // pic(i): 왼쪽에 두 배로 보여 줄 물건
