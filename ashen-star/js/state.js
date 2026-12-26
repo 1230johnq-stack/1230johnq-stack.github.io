@@ -7,6 +7,11 @@ function stat(h) {
   s.mov = d.mov; for (const k in h.eq) { const i = IT[h.eq[k]]; if (i) for (const q of ['hp', 'atk', 'def', 'mag', 'res', 'spd', 'mov']) if (i[q]) s[q] += i[q]; }
   s.max = s.hp; s.mmax = s.mp; return s;
 }
+// 옛 저장 기록에서 이제 못 입는 장비는 같은 등급의 직업 장비로 바꿔 준다. 짝이 없으면 가방에 넣는다.
+function fixGear() {
+  const swap = { sera: { ar2: 'rb2', ar3: 'rb3', ar4: 'rb4', ar5: 'rb5' }, pio: { ar3: 'lt3', ar4: 'lt4', ar5: 'lt5' } };
+  for (const h of G.party) for (const k in h.eq) { const id = h.eq[k]; if (!id || canWear(h.id, id)) continue; h.eq[k] = swap[h.id]?.[id] || null; if (!h.eq[k]) give(id); const s = stat(h); h.hp = Math.min(h.hp, s.max); h.mp = Math.min(h.mp, s.mmax); }
+}
 const skillsOf = h => HERO[h.id].sk.filter(s => s[0] <= h.lv).map(s => s[1]);
 function newGame() {
   G = { v: 1, party: [newHero('rian', 1, { a: 'ar1' })], inv: { herb: 3 }, gold: 40, F: {}, map: 'home', x: 4, y: 4, dir: 0, time: 0, seen: {} };

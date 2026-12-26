@@ -46,8 +46,10 @@ const IT = {
   st1: { n: '견습 지팡이', t: 'w', w: 'staff', atk: 2, mag: 4, price: 30 }, st2: { n: '참나무 지팡이', t: 'w', w: 'staff', atk: 4, mag: 9, price: 170 }, st3: { n: '수정 지팡이', t: 'w', w: 'staff', atk: 6, mag: 16, price: 440 }, st4: { n: '오로라 지팡이', t: 'w', w: 'staff', atk: 9, mag: 24, price: 920 },
   hm1: { n: '대장간 망치', t: 'w', w: 'hammer', atk: 12, price: 100 }, hm2: { n: '광부의 큰망치', t: 'w', w: 'hammer', atk: 19, price: 460 }, hm3: { n: '빙하 분쇄자', t: 'w', w: 'hammer', atk: 28, price: 950 },
   bw1: { n: '사냥활', t: 'w', w: 'bow', atk: 12, price: 100 }, bw2: { n: '물푸레 장궁', t: 'w', w: 'bow', atk: 18, price: 450 }, bw3: { n: '눈매의 활', t: 'w', w: 'bow', atk: 26, price: 930 },
-  ar1: { n: '여행복', t: 'a', def: 2, res: 1, price: 25 }, ar2: { n: '가죽 갑옷', t: 'a', def: 6, res: 3, price: 130 }, ar3: { n: '사슬 갑옷', t: 'a', def: 12, res: 6, price: 380 }, ar4: { n: '설원의 외투', t: 'a', def: 18, res: 12, price: 820 }, ar5: { n: '별무늬 갑옷', t: 'a', def: 24, res: 17, price: 0 },
-  bell: { n: '고양이 방울', t: 'c', spd: 3, price: 0, d: '나비가 물어 온 방울' }, ring: { n: '어부의 반지', t: 'c', def: 4, hp: 25, price: 0, d: '바다의 가호가 깃든 반지' }, amul: { n: '눈꽃 부적', t: 'c', res: 10, mag: 5, price: 0, d: '아이가 접어 준 부적' }, belt: { n: '힘의 허리띠', t: 'c', atk: 5, price: 300 }, lens: { n: '천문 렌즈', t: 'c', mag: 6, price: 300 }, boots: { n: '바람 장화', t: 'c', spd: 4, mov: 1, price: 0 },
+  ar1: { n: '여행복', t: 'a', def: 2, res: 1, price: 25 }, ar2: { n: '가죽 갑옷', t: 'a', who: ['rian', 'dorn', 'pio'], def: 6, res: 3, price: 130 }, ar3: { n: '사슬 갑옷', t: 'a', who: ['rian', 'dorn'], def: 12, res: 6, price: 380 }, ar4: { n: '서리 강철 갑옷', t: 'a', who: ['rian', 'dorn'], def: 18, res: 12, price: 820 }, ar5: { n: '별무늬 갑옷', t: 'a', who: ['rian', 'dorn'], def: 24, res: 17, price: 0 },
+  rb2: { n: '견습 로브', t: 'a', who: ['sera'], def: 4, res: 6, mag: 1, price: 120 }, rb3: { n: '천문술사 로브', t: 'a', who: ['sera'], def: 9, res: 11, mag: 3, price: 360 }, rb4: { n: '오로라 로브', t: 'a', who: ['sera'], def: 14, res: 18, mag: 5, price: 800 }, rb5: { n: '은하수 로브', t: 'a', who: ['sera'], def: 19, res: 24, mag: 8, price: 0 },
+  lt3: { n: '징 박은 가죽옷', t: 'a', who: ['rian', 'pio'], def: 10, res: 6, spd: 1, price: 350 }, lt4: { n: '설원 사냥꾼 외투', t: 'a', who: ['rian', 'pio'], def: 15, res: 12, spd: 2, price: 780 }, lt5: { n: '그림자 외투', t: 'a', who: ['pio'], def: 20, res: 17, spd: 4, price: 0 },
+  bell: { n: '고양이 방울', t: 'c', spd: 3, price: 0, d: '나비가 물어 온 방울' }, ring: { n: '어부의 반지', t: 'c', def: 4, hp: 25, price: 0, d: '바다의 가호가 깃든 반지' }, amul: { n: '눈꽃 부적', t: 'c', res: 10, mag: 5, price: 0, d: '아이가 접어 준 부적' }, belt: { n: '힘의 허리띠', t: 'c', who: ['rian', 'dorn', 'pio'], atk: 5, price: 300 }, lens: { n: '천문 렌즈', t: 'c', who: ['sera'], mag: 6, price: 300 }, boots: { n: '바람 장화', t: 'c', spd: 4, mov: 1, price: 0 },
   towerkey: { n: '망루 열쇠', t: 'k', d: '녹슨 열쇠' }, seed: { n: '별씨앗', t: 'k', d: '별등을 밝히는 씨앗. 따뜻하다' }, lost: { n: '은빛 반지', t: 'k', d: '안쪽에 「파도에게」라고 새겨져 있다' }, snowf: { n: '눈물꽃', t: 'k', d: '눈 속에서만 피는 꽃' }, map: { n: '잿빛 지도', t: 'k', d: '북쪽 신전이 표시되어 있다' }
 };
 for (const k in IT) if (!IT[k].d) { const i = IT[k], s = []; for (const [a, b] of [['atk', '공격'], ['mag', '마력'], ['def', '방어'], ['res', '저항'], ['spd', '속도']]) if (i[a]) s.push(b + ' +' + i[a]); IT[k].d = s.join('  '); }
@@ -56,7 +58,7 @@ for (const k in IT) if (!IT[k].d) { const i = IT[k], s = []; for (const [a, b] o
 const EN = {
   slime: { n: '이슬방울', s: 'slime', lv: 1, hp: .85, atk: .85, def: .6, weak: 'fire' }, slime2: { n: '불방울', s: 'slime2', lv: 3, hp: .9, weak: 'ice', sk: [['ember', .3]] }, mush: { n: '독버섯', s: 'mush', lv: 2, hp: 1, atk: .85, mov: 2, weak: 'fire', sk: [['spore', .4]] }, wolf: { n: '들늑대', s: 'wolf', lv: 3, hp: .9, atk: 1, spd: 1.4, mov: 5, sk: [['howl', .12]] },
   bandit: { n: '도적', s: 'bandit', lv: 4, hp: 1, atk: 1 }, archer: { n: '도적 궁수', s: 'archer', lv: 4, hp: .75, atk: .85, r: [2, 4], fx: 'arrow' }, bat: { n: '동굴박쥐', s: 'bat', lv: 4, hp: .65, atk: .85, spd: 1.6, mov: 5, fly: 1, weak: 'light' },
-  bardo: { n: '두목 바르도', s: 'bardo', lv: 5, hp: 2.9, atk: 1.1, def: 1, boss: 1, scale: 1.25, sk: [['whirl', .35], ['knife', .4]] },
+  bardo: { n: '두목 바르도', s: 'bardo', lv: 5, hp: 2.6, atk: 1.05, def: 1, boss: 1, scale: 1.25, sk: [['whirl', .35], ['knife', .4]] },
   scorp: { n: '붉은 전갈', s: 'scorp', lv: 7, hp: 1, atk: 1, weak: 'ice', sk: [['sting', .4]] }, rock: { n: '바위정령', s: 'rock', lv: 8, hp: 1.15, atk: 1.05, def: 1.3, spd: .6, mov: 3, weak: 'ice' }, vbat: { n: '협곡박쥐', s: 'bat', lv: 7, hp: .7, atk: .9, spd: 1.5, mov: 5, fly: 1, weak: 'light' },
   crybat: { n: '수정박쥐', s: 'crybat', lv: 10, hp: .75, atk: .95, spd: 1.5, mov: 5, fly: 1, weak: 'light' }, ghost: { n: '탄광 망령', s: 'ghost', lv: 10, hp: .9, atk: .8, def: .8, mag: 1.05, fly: 1, weak: 'light', sk: [['wail', .7]] },
   golem: { n: '수정 골렘', s: 'golem', lv: 12, hp: 6.5, atk: 1.3, def: 1.25, spd: .7, mov: 3, boss: 1, weak: 'fire', sk: [['stomp', .35], ['shard', .45]] },
@@ -66,6 +68,9 @@ const EN = {
   belkas: { n: '대천문관 벨카스', s: 'belkas', lv: 18, hp: 4.6, atk: .85, mag: 1.2, def: .95, spd: 1.1, boss: 1, scale: 1.25, weak: 'light', sk: [['comet', .6], ['drain', .45]] },
   king: { n: '재의 왕', s: 'king', lv: 20, hp: 11, atk: 1.4, mag: 1.3, def: 1.1, spd: 1.5, mov: 3, r: [1, 2], boss: 1, weak: 'light', sk: [['night', .3], ['claw', .4], ['comet', .35]] }
 };
+// 직업별 착용: 무기는 종류(w), 갑옷과 장신구는 who(없으면 누구나)
+const canWear = (hid, id) => { const i = IT[id]; return i.t === 'w' ? HERO[hid].w === i.w : (i.t === 'a' || i.t === 'c') && (!i.who || i.who.includes(hid)); };
+const wearers = id => { const l = Object.keys(HERO).filter(h => canWear(h, id)); return !l.length ? '' : '착용: ' + (l.length === 4 ? '모두' : l.map(h => HERO[h].n).join(', ')); };
 const needExp = lv => Math.round(16 * lv ** 1.45);
 const EL = { fire: '불', ice: '얼음', light: '빛', dark: '어둠' };
 const j = (s, a, b) => { const c = s.charCodeAt(s.length - 1) - 0xAC00; return s + (c >= 0 && c < 11172 && c % 28 ? a : b); };

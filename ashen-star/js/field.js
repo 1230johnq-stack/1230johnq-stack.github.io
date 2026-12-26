@@ -47,7 +47,7 @@ function renderGround(m) {
 // ── 지도 이동 ──
 let cam = { x: 0, y: 0 }, banner = null;
 function loadMap(id, x, y, dir) {
-  const d = MAPS[id]; G.map = id; M = new World(id, ...d.size); M.id = id; M.d = d; d.build(M);
+  fixGear(); const d = MAPS[id]; G.map = id; M = new World(id, ...d.size); M.id = id; M.d = d; d.build(M);
   if (x == null) { x = M.w >> 1; y = M.h - 2; }
   if (M.blocked(x, y)) { let q = null; for (let b = 0; b < M.h; b++) for (let a = 0; a < M.w; a++) if (!M.blocked(a, b) && (!q || dist(q, { x, y }) > dist({ x: a, y: b }, { x, y }))) q = { x: a, y: b }; x = q.x; y = q.y; } // 지도가 바뀐 옛 저장 기록이 벽 속에서 시작하지 않게
   P = { x, y, dir: dir ?? 0, t: 1, fx: x, fy: y, wk: 0 }; G.x = x; G.y = y; G.dir = P.dir; for (const m of M.mons) if (M.blocked(m.x, m.y)) { let best = null; for (let b = 0; b < M.h; b++) for (let a = 0; a < M.w; a++) if (!M.blocked(a, b)) { const q = dist(m, { x: a, y: b }); if (!best || q < best.q) best = { a, b, q }; } m.x = m.px = m.hx = best.a; m.y = m.py = m.hy = best.b; }
@@ -160,7 +160,7 @@ const infoBar = f => (i, x, y, w) => { const l = wrap(f(i), W - 32).slice(0, 2);
 async function itemMenu() {
   let sel = 0; for (; ;) {
     const l = Object.keys(G.inv).sort((a, b) => 'usewack'.indexOf(IT[a].t) - 'usewack'.indexOf(IT[b].t)); if (!l.length) { await notice('가방이 비어 있다.'); return; }
-    sel = await menu(l.map(k => ({ t: IT[k].n, r: '×' + G.inv[k], c: IT[k].t === 'use' ? 0 : '#cfcbe8' })), { title: '도구', w: 180, y: 8, max: Math.floor((H - 90) / 17), under: dim, sel, info: infoBar(i => IT[l[i]].d) }); if (sel < 0) return; const id = l[sel], it = IT[id];
+    sel = await menu(l.map(k => ({ t: IT[k].n, r: '×' + G.inv[k], c: IT[k].t === 'use' ? 0 : '#cfcbe8' })), { title: '도구', w: 180, y: 8, max: Math.floor((H - 90) / 17), under: dim, sel, info: infoBar(i => IT[l[i]].d + cd(l[i]) + (wearers(l[i]) ? '\n' + wearers(l[i]) : '')) }); if (sel < 0) return; const id = l[sel], it = IT[id];
     if (it.t !== 'use') { await notice(it.t === 'k' ? '여기서는 쓸 수 없다.' : '「장비」 메뉴에서 착용할 수 있다.'); continue; } if (it.rev) { await notice('전투 중에 쓰러진 동료에게만 쓸 수 있다.'); continue; }
     const h = await pickHero(it.n + ', 누구에게 쓸까?'); if (!h) continue; const s = stat(h); if ((it.hp && !it.mp && h.hp >= s.max) || (it.mp && h.mp >= s.mmax)) { await notice('지금은 쓸 필요가 없다.'); continue; } h.hp = Math.min(s.max, h.hp + (it.hp || 0)); h.mp = Math.min(s.mmax, h.mp + (it.mp || 0)); give(id, -1); Snd.fx('heal');
   }
@@ -175,8 +175,8 @@ async function skillMenu() {
 async function equipMenu() {
   const h = await pickHero('누구의 장비를 바꿀까?'); if (!h) return; const nm = { w: '무기', a: '갑옷', c: '장신구' }; for (; ;) {
     const ks = ['w', 'a', 'c'], r = await menu(ks.map(k => ({ t: nm[k], r: h.eq[k] ? IT[h.eq[k]].n : '없음' })), { title: HERO[h.id].n + '의 장비', w: 180, y: 12, under: () => { dim(); statBox(h, 88); }, info: infoBar(i => h.eq[ks[i]] ? IT[h.eq[ks[i]]].d + (IT[h.eq[ks[i]]].t === 'c' ? cd(h.eq[ks[i]]) : '') : '비어 있다') }); if (r < 0) return; const k = ks[r];
-    const l = Object.keys(G.inv).filter(i => IT[i].t === k && (k !== 'w' || IT[i].w === HERO[h.id].w)); if (!l.length) { await notice('바꿀 장비가 없다.'); continue; }
-    const q = await menu([...l.map(i => ({ t: IT[i].n, r: cmp(h, k, i) })), { t: '벗기', off: !h.eq[k] || k === 'w' }], { title: nm[k], w: 212, y: 12, under: () => { dim(); statBox(h, 88); }, info: infoBar(i => l[i] ? IT[l[i]].d + cd(l[i]) : '장비를 벗는다') }); if (q < 0) continue;
+    const l = Object.keys(G.inv).filter(i => IT[i].t === k && canWear(h.id, i)); if (!l.length) { await notice(`${j(HERO[h.id].n, '이', '가')} 착용할 수 있는 다른 ${j(nm[k], '이', '가')} 없다.`); continue; }
+    const q = await menu([...l.map(i => ({ t: IT[i].n, r: cmp(h, k, i) })), { t: '벗기', off: !h.eq[k] || k === 'w' }], { title: nm[k], w: 212, y: 12, under: () => { dim(); statBox(h, 88); }, info: infoBar(i => l[i] ? IT[l[i]].d + cd(l[i]) + '\n' + wearers(l[i]) : '장비를 벗는다') }); if (q < 0) continue;
     if (h.eq[k]) give(h.eq[k]); if (l[q]) { h.eq[k] = l[q]; give(l[q], -1); } else h.eq[k] = null; const s = stat(h); h.hp = Math.min(h.hp, s.max); h.mp = Math.min(h.mp, s.mmax); Snd.fx('buff');
   }
 }
@@ -195,9 +195,9 @@ async function shop(who, stock) {
     for (; ;) {
       const l = m === 0 ? stock : Object.keys(G.inv).filter(k => IT[k].price && IT[k].t !== 'k'); if (!l.length) { await notice('팔 물건이 없다.'); break; }
       const pr = k => m === 0 ? IT[k].price : Math.floor(IT[k].price / 2), under = () => { dim(); box(W - 84, 4, 80, 22); txt(G.gold + '닢', W - 14, 10, '#ffe08a', { al: 'right' }); };
-      sel = await menu(l.map(k => ({ t: IT[k].n + (m && G.inv[k] > 1 ? ' ×' + G.inv[k] : ''), r: pr(k) + '닢', c: m === 0 && pr(k) > G.gold ? '#a8a4c0' : 0 })), { title: m === 0 ? '무엇을 살까?' : '무엇을 팔까?', w: 190, y: 30, max: Math.floor((H - 128) / 17), under, sel, info: i => { const k = l[i], it = IT[k]; box(4, H - 62, W - 8, 58); txt(it.d + cd(k), 14, H - 55); const who = it.t === 'use' ? [] : G.party.filter(h => it.t !== 'w' || HERO[h.id].w === it.w); if (it.t === 'use') txt(`가진 수 ${has(k)}`, 14, H - 39, '#cfe0ff'); else if (!who.length) txt('착용할 수 있는 동료가 없다', 14, H - 39, '#cfe0ff'); else who.forEach((h, q) => txt(`${HERO[h.id].n} ${h.eq[it.t] === k ? '착용' : cmp(h, it.t, k)}`, 14 + (q % 2) * (W / 2 - 10), H - 40 + (q >> 1) * 13, '#cfe0ff', { f: F9 })); } });
+      sel = await menu(l.map(k => ({ t: IT[k].n + (m && G.inv[k] > 1 ? ' ×' + G.inv[k] : ''), r: pr(k) + '닢', c: m === 0 && pr(k) > G.gold ? '#a8a4c0' : 0 })), { title: m === 0 ? '무엇을 살까?' : '무엇을 팔까?', w: 190, y: 30, max: Math.floor((H - 128) / 17), under, sel, info: i => { const k = l[i], it = IT[k]; box(4, H - 62, W - 8, 58); txt(it.d + cd(k), 14, H - 55); const who = it.t === 'use' ? [] : G.party.filter(h => canWear(h.id, k)); if (it.t === 'use') txt(`가진 수 ${has(k)}`, 14, H - 39, '#cfe0ff'); else if (!who.length) txt(wearers(k) + ' (아직 동료가 아님)', 14, H - 39, '#cfe0ff'); else who.forEach((h, q) => txt(`${HERO[h.id].n} ${h.eq[it.t] === k ? '착용 중' : cmp(h, it.t, k)}`, 14 + (q % 2) * (W / 2 - 10), H - 40 + (q >> 1) * 13, '#cfe0ff', { f: F9 })); } });
       if (sel < 0) break; const k = l[sel];
-      if (m === 0) { if (G.gold < pr(k)) { await notice('은화가 모자란다.'); continue; } G.gold -= pr(k); give(k); Snd.fx('coin'); const w = IT[k].t !== 'use' && G.party.filter(h => (IT[k].t !== 'w' || HERO[h.id].w === IT[k].w) && h.eq[IT[k].t] !== k); if (w && w.length) { const q = await menu([...w.map(h => ({ t: HERO[h.id].n, r: cmp(h, IT[k].t, k) })), { t: '가방에 넣기' }], { title: '바로 착용할까?', w: 190, under }); if (q >= 0 && w[q]) { const h = w[q]; if (h.eq[IT[k].t]) give(h.eq[IT[k].t]); h.eq[IT[k].t] = k; give(k, -1); Snd.fx('buff'); } } }
+      if (m === 0) { if (G.gold < pr(k)) { await notice('은화가 모자란다.'); continue; } G.gold -= pr(k); give(k); Snd.fx('coin'); const w = IT[k].t !== 'use' && G.party.filter(h => canWear(h.id, k) && h.eq[IT[k].t] !== k); if (w && w.length) { const q = await menu([...w.map(h => ({ t: HERO[h.id].n, r: cmp(h, IT[k].t, k) })), { t: '가방에 넣기' }], { title: '바로 착용할까?', w: 190, under }); if (q >= 0 && w[q]) { const h = w[q]; if (h.eq[IT[k].t]) give(h.eq[IT[k].t]); h.eq[IT[k].t] = k; give(k, -1); Snd.fx('buff'); } } }
       else { give(k, -1); G.gold += pr(k); Snd.fx('coin'); }
     }
   }
