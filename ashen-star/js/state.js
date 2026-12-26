@@ -21,10 +21,10 @@ const has = id => G.inv[id] || 0;
 const healAll = () => G.party.forEach(h => { const s = stat(h); h.hp = s.max; h.mp = s.mmax; });
 const avgLv = () => Math.max(...G.party.map(h => h.lv));
 async function join(id, lv, eq) { if (G.party.some(h => h.id === id)) return; G.party.push(newHero(id, Math.max(lv, avgLv()), eq)); Snd.fx('level'); await notice(j(HERO[id].n, '이', '가') + ' 동료가 되었다!', id); }
-async function notice(s, face) {
-  if (FAST) return; await panel(() => { const l = wrap(s, W - 60), h = l.length * 16 + 18 + (face ? 60 : 0), y = (H - h) / 2 - 14; box(18, y, W - 36, h); if (face) g.drawImage(FACE[face], W / 2 - 28, y + 6); l.forEach((t, i) => txt(t, W / 2, y + 9 + (face ? 58 : 0) + i * 16, '#fff3c8', { al: 'center' })); });
+async function notice(s, face, pic) { // face: 얼굴, pic: 두 배로 보여 줄 물건
+  if (FAST) return; await panel(() => { const l = wrap(s, W - 60), up = face ? 58 : pic ? 38 : 0, h = l.length * 16 + 18 + up, y = (H - h) / 2 - 14; box(18, y, W - 36, h); if (face) g.drawImage(FACE[face], W / 2 - 28, y + 6); if (pic) { g.globalAlpha = .55; g.drawImage(glow('#ffe08a'), W / 2 - 30, y - 5, 60, 60); g.globalAlpha = 1; itemPic(pic, W / 2 - 16, y + 9, 2); } l.forEach((t, i) => txt(t, W / 2, y + 9 + up + i * 16, '#fff3c8', { al: 'center' })); });
 }
-async function getItem(id, n = 1) { give(id, n); Snd.fx('chest'); await notice(`「${IT[id].n}」${n > 1 ? ' ' + n + '개' : ''}${n > 1 ? '를' : (j(IT[id].n, '을', '를').slice(-1))} 얻었다!`); }
+async function getItem(id, n = 1) { give(id, n); Snd.fx('chest'); await notice(`「${IT[id].n}」${n > 1 ? ' ' + n + '개' : ''}${n > 1 ? '를' : (j(IT[id].n, '을', '를').slice(-1))} 얻었다!`, null, id); }
 async function getGold(n) { G.gold += n; Snd.fx('coin'); await notice(`은화 ${n}닢을 얻었다!`); }
 
 // ── 저장 ── 이야기마다 칸을 하나씩 쓰고, 자동 저장은 지금 하는 이야기의 칸(G.slot)에만 남는다. 새 이야기가 다른 이야기를 덮지 않는다.

@@ -104,8 +104,8 @@ async function reward(ids) {
   for (const h of G.party) { const dead = h.hp <= 0; h.exp += dead ? Math.round(xp / 2) : xp; while (h.lv < 50 && h.exp >= needExp(h.lv)) { h.exp -= needExp(h.lv); const a = stat(h); h.lv++; const b = stat(h); if (!dead) { h.hp += b.max - a.max; h.mp += b.mmax - a.mmax; } ups.push([h, HERO[h.id].sk.filter(s => s[0] === h.lv).map(s => s[1])]); } }
   if (FAST) return;
   Snd.play(''); Snd.fx('win'); await wait(500);
-  const l = [`경험치 ${xp}   은화 ${gold}닢`, ...Object.entries(drops).map(([k, n]) => `「${IT[k].n}」 ${n}개`)];
-  await panel(() => { const h = l.length * 16 + 36, y = H / 2 - h / 2; box(24, y, W - 48, h); txt('승리!', W / 2, y + 9, '#ffe08a', { f: FB, al: 'center' }); l.forEach((s, i) => txt(s, W / 2, y + 27 + i * 16, '#fdf6e3', { al: 'center' })); });
+  const l = [`경험치 ${xp}   은화 ${gold}닢`, ...Object.entries(drops).map(([k, n]) => `${IT[k].n} ${n}개`)], ids_ = Object.keys(drops);
+  await panel(() => { const h = l.length * 18 + 34, y = H / 2 - h / 2; box(24, y, W - 48, h); txt('승리!', W / 2, y + 9, '#ffe08a', { f: FB, al: 'center' }); l.forEach((s, i) => { txt(s, W / 2 + (i ? 9 : 0), y + 28 + i * 18, '#fdf6e3', { al: 'center' }); if (i) itemPic(ids_[i - 1], W / 2 - 11 - tw(s) / 2, y + 25 + i * 18); }); });
   for (const [h, sk] of ups) { Snd.fx('level'); const s = stat(h); await panel(() => { const y = H / 2 - 52 - sk.length * 8, hh = 92 + sk.length * 16; box(20, y, W - 40, hh); g.drawImage(FACE[h.id], 26, y + 10); txt(`${HERO[h.id].n} 레벨 ${h.lv}`, 90, y + 12, '#ffe08a', { f: FB }); txt(`체력 ${s.max}  기력 ${s.mmax}`, 90, y + 30); txt(`공격 ${s.atk}  방어 ${s.def}`, 90, y + 45); txt(`마력 ${s.mag}  속도 ${s.spd}`, 90, y + 60); sk.forEach((k, i) => txt(`새 스킬 「${SK[k].n}」`, W / 2, y + 78 + i * 16, '#a8f0c0', { al: 'center' })); }); }
 }
 
@@ -224,7 +224,7 @@ async function playerTurn(u) {
     if (r === -1) { if (u.x === home.x && u.y === home.y) { moved = false; continue; } u.x = u.px = home.x; u.y = u.py = home.y; u.dir = home.dir; moved = false; continue; }
     if (r === 0) { const s = BASIC(u), c = await target(u, s); if (c) { await act(u, s, c); return; } }
     if (r === 1) { const q = await menu(sk.map(k => ({ t: SK[k].n, r: '기력 ' + SK[k].mp, off: SK[k].mp > u.mp })), { title: '스킬', w: 150, info: i => { box(4, H - 32, W - 8, 28); txt(SK[sk[i]].d, 14, H - 25, '#fdf6e3'); } }); if (q >= 0) { const s = SK[sk[q]], c = await target(u, s); if (c) { await act(u, s, c); return; } } }
-    if (r === 2) { const l = Object.keys(G.inv).filter(k => IT[k].t === 'use'); if (!l.length) { toast('쓸 도구가 없습니다'); continue; } const q = await menu(l.map(k => ({ t: IT[k].n, r: '×' + G.inv[k] })), { title: '도구', w: 150, info: i => { box(4, H - 32, W - 8, 28); txt(IT[l[i]].d, 14, H - 25); } }); if (q >= 0) { const it = IT[l[q]], ts = B.u.filter(x => !x.side && (it.rev ? x.hp <= 0 : x.hp > 0)); if (!ts.length) { toast('쓰러진 동료가 없습니다'); continue; } const w = await menu(ts.map(t => ({ t: t.n, r: `${t.hp}/${t.max}` })), { title: '누구에게 쓸까?', w: 150 }); if (w >= 0) { await useItem(u, l[q], ts[w]); return; } } }
+    if (r === 2) { const l = Object.keys(G.inv).filter(k => IT[k].t === 'use'); if (!l.length) { toast('쓸 도구가 없습니다'); continue; } const q = await menu(l.map(k => ({ ic: k, t: IT[k].n, r: '×' + G.inv[k] })), { title: '도구', w: 170, y: 8, max: Math.floor((H - 98) / 17), info: infoBar(i => IT[l[i]].d, i => l[i]) }); if (q >= 0) { const it = IT[l[q]], ts = B.u.filter(x => !x.side && (it.rev ? x.hp <= 0 : x.hp > 0)); if (!ts.length) { toast('쓰러진 동료가 없습니다'); continue; } const w = await menu(ts.map(t => ({ t: t.n, r: `${t.hp}/${t.max}` })), { title: '누구에게 쓸까?', w: 150 }); if (w >= 0) { await useItem(u, l[q], ts[w]); return; } } }
     if (r === 3) { u.st.guard = 1; pop(u, '방어', '#8ac8ff'); await wait(300); return; }
   }
 }
