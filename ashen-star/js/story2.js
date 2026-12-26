@@ -210,7 +210,7 @@ async function openSky() {
 }
 async function bossShadow() {
   await convo([['sh_rian', '여기까지 왔네. 나는 너야. 이름을 잃은 너.'], ['sh_pio', '이름 같은 거 없으면 편해. 아무도 부르지 않고, 아무도 기대하지 않아.'], ['pio', '웃기지 마. 스물세 명이 내 이름을 부르면서 기다리고 있다고!'], ['sh_sera', '잊힌 별을 바라본 건 단 한 번. 그리고 너도 잊었지.'], ['sera', '…맞아요. 그래서 다시 보러 왔어요.'], ['sh_dorn', '이름을 새겨도 쇠는 녹슨다.'], ['dorn', '그럼 다시 벼리면 되지!']]);
-  await battle(['sh_rian', 'sh_pio', 'sh_sera', 'sh_dorn'], 'void', { boss: 1 }); G.F.shadow = 1; await convo([['sh_rian', '…부럽다. 불러 주는 사람이 있어서.'], ['rian', '너희도 우리야. 같이 가자.']]); Snd.fx('light'); healAll(); await notice('그림자들이 빛이 되어 스며들었다. HP와 MP가 가득 찼다!'); save('a');
+  await battle(['sh_rian', 'sh_pio', 'sh_sera', 'sh_dorn'], 'void', { boss: 1 }); G.F.shadow = 1; await convo([['sh_rian', '…부럽다. 불러 주는 사람이 있어서.'], ['rian', '너희도 우리야. 같이 가자.']]); Snd.fx('light'); healAll(); await notice('그림자들이 빛이 되어 스며들었다. HP와 MP가 가득 찼다!'); await starWear('그림자들이 서 있던 자리에 별빛으로 짠 옷이 남아 있다.'); save('a');
 }
 async function finale2() {
   await convo([['void', '……시끄러워……이름……이름……전부……내 거야……'], ['noa', '저게 나야. 아주 오래 혼자 있던 나.'], ['void', '……일곱은 이름이 있는데……왜 나만……'], ['void', '……이름……지어 온다고 했는데……내일 온다고……했는데……'], ['rian', '네가 가져간 이름은 다른 사람의 이름이야. 아무리 먹어도 네 이름이 되지 않아.'], ['void', '……그러면……모두 없어지면……똑같아져……']]);

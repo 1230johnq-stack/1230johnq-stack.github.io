@@ -3,25 +3,26 @@ const GAME = { title: '잿빛별 이야기', ver: '1.0.0', product: 'com.wongiok
 
 // kind: phys 물리 / mag 마법 / heal / buff · area: one 한 명, aoe 폭발, around 주위, all 전체 · fx: 연출
 const SK = {
-  starcut: { n: '별빛 베기', mp: 3, kind: 'phys', p: 1.45, r: 1, el: 'light', fx: 'light', d: '별빛을 두른 검. 빛 속성' },
-  spin: { n: '회전 베기', mp: 6, kind: 'phys', p: 1.15, area: 'around', rad: 1, fx: 'slash', d: '주위의 모든 적을 벤다' },
-  dash: { n: '유성 찌르기', mp: 7, kind: 'phys', p: 1.7, r: 2, fx: 'slash', d: '두 칸 앞의 적까지 찌른다' },
+  starcut: { n: '별빛 베기', mp: 3, kind: 'phys', p: 1.45, r: 1, el: 'light', fx: 'light', sfx: 'starcut', d: '별빛을 두른 검. 빛 속성' },
+  spin: { n: '회전 베기', mp: 6, kind: 'phys', p: 1.15, area: 'around', rad: 1, fx: 'slash', sfx: 'whirl', d: '주위의 모든 적을 벤다' },
+  dash: { n: '유성 찌르기', mp: 7, kind: 'phys', p: 1.7, r: 2, fx: 'slash', sfx: 'dash', d: '두 칸 앞의 적까지 찌른다' },
   oath: { n: '별지기의 맹세', mp: 10, kind: 'buff', area: 'all', st: 'atkUp', turns: 3, fx: 'buff', d: '아군 전체 공격 강화 3턴' },
-  dawn: { n: '새벽 가르기', mp: 14, kind: 'phys', p: 2.5, r: 1, el: 'light', fx: 'light', d: '어둠을 가르는 필살의 검' },
-  fire: { n: '불꽃', mp: 3, kind: 'mag', p: 1, r: 3, el: 'fire', fx: 'fire', d: '작은 불꽃을 던진다' },
+  dawn: { n: '새벽 가르기', mp: 14, kind: 'phys', p: 2.5, r: 1, el: 'light', fx: 'light', sfx: 'dawn', d: '어둠을 가르는 필살의 검' },
+  fire: { n: '불꽃', mp: 3, kind: 'mag', p: 1, r: 3, el: 'fire', fx: 'fire', sfx: 'ember', d: '작은 불꽃을 던진다' },
   heal: { n: '치유', mp: 4, kind: 'heal', p: 1, r: 3, fx: 'heal', d: '아군 한 명을 회복' },
-  ice: { n: '얼음창', mp: 6, kind: 'mag', p: 1.4, r: 4, el: 'ice', fx: 'ice', d: '먼 곳까지 닿는 얼음창' },
-  starrain: { n: '별비', mp: 10, kind: 'mag', p: 1.2, r: 3, area: 'aoe', rad: 1, el: 'light', fx: 'stars', d: '십자 범위에 별이 쏟아진다' },
+  ice: { n: '얼음창', mp: 6, kind: 'mag', p: 1.4, r: 4, el: 'ice', fx: 'ice', sfx: 'lance', d: '먼 곳까지 닿는 얼음창' },
+  starrain: { n: '별비', mp: 10, kind: 'mag', p: 1.2, r: 3, area: 'aoe', rad: 1, el: 'light', fx: 'stars', sfx: 'starrain', d: '십자 범위에 별이 쏟아진다' },
   healall: { n: '은하수', mp: 13, kind: 'heal', p: .85, area: 'all', fx: 'heal', d: '아군 전체를 회복' },
-  meteor: { n: '유성우', mp: 19, kind: 'mag', p: 1.75, r: 4, area: 'aoe', rad: 2, el: 'fire', fx: 'meteor', d: '넓은 범위를 불태운다' },
-  smash: { n: '망치 강타', mp: 5, kind: 'phys', p: 1.3, r: 1, st: 'stun', ch: .45, turns: 1, fx: 'quake', d: '가끔 적을 기절시킨다' },
+  meteor: { n: '유성우', mp: 19, kind: 'mag', p: 1.75, r: 4, area: 'aoe', rad: 2, el: 'fire', fx: 'meteor', sfx: 'meteor', d: '넓은 범위를 불태운다' },
+  smash: { n: '망치 강타', mp: 5, kind: 'phys', p: 1.3, r: 1, st: 'stun', ch: .45, turns: 1, fx: 'quake', sfx: 'smash', d: '가끔 적을 기절시킨다' },
+  toss: { n: '망치 던지기', mp: 2, kind: 'phys', p: .95, r: 3, rmin: 1, fx: 'arrow', sfx: 'toss', d: '세 칸 떨어진 적에게 망치를 던진다' },
   iron: { n: '철벽', mp: 5, kind: 'buff', area: 'all', st: 'defUp', turns: 3, fx: 'buff', d: '아군 전체 방어 강화 3턴' },
-  quake: { n: '대지 울림', mp: 9, kind: 'phys', p: 1.2, area: 'around', rad: 2, fx: 'quake', d: '두 칸 안의 적을 뒤흔든다' },
-  forge: { n: '용광로', mp: 13, kind: 'phys', p: 2.3, r: 1, el: 'fire', fx: 'fire', d: '달아오른 망치의 일격' },
-  twin: { n: '연속 화살', mp: 6, kind: 'phys', p: .85, hits: 2, r: 4, fx: 'arrow', d: '화살 두 발을 잇달아 쏜다' },
-  venom: { n: '독화살', mp: 5, kind: 'phys', p: 1, r: 4, st: 'poison', ch: .8, turns: 4, fx: 'arrow', d: '맞은 적은 독에 걸린다' },
-  steal: { n: '슬쩍하기', mp: 2, kind: 'phys', p: .7, r: 1, steal: 1, fx: 'slash', d: '때리면서 은화를 훔친다' },
-  volley: { n: '폭우 사격', mp: 13, kind: 'phys', p: 1.2, r: 4, area: 'aoe', rad: 1, fx: 'arrow', d: '화살비를 퍼붓는다' },
+  quake: { n: '대지 울림', mp: 9, kind: 'phys', p: 1.2, area: 'around', rad: 2, fx: 'quake', sfx: 'crack', d: '두 칸 안의 적을 뒤흔든다' },
+  forge: { n: '용광로', mp: 13, kind: 'phys', p: 2.3, r: 1, el: 'fire', fx: 'fire', sfx: 'forge', d: '달아오른 망치의 일격' },
+  twin: { n: '연속 화살', mp: 6, kind: 'phys', p: .85, hits: 2, r: 4, fx: 'arrow', sfx: 'twin', d: '화살 두 발을 잇달아 쏜다' },
+  venom: { n: '독화살', mp: 5, kind: 'phys', p: 1, r: 4, st: 'poison', ch: .8, turns: 4, fx: 'arrow', sfx: 'venom', d: '맞은 적은 독에 걸린다' },
+  steal: { n: '슬쩍하기', mp: 2, kind: 'phys', p: .7, r: 1, steal: 1, fx: 'slash', sfx: 'steal', d: '때리면서 은화를 훔친다' },
+  volley: { n: '폭우 사격', mp: 13, kind: 'phys', p: 1.2, r: 4, area: 'aoe', rad: 1, fx: 'arrow', sfx: 'gale', d: '화살비를 퍼붓는다' },
   // 적
   spore: { n: '독 포자', mp: 0, kind: 'phys', p: .8, r: 1, st: 'poison', ch: .6, turns: 3, fx: 'dark' }, sting: { n: '독침', mp: 0, kind: 'phys', p: 1.1, r: 1, st: 'poison', ch: .6, turns: 3, fx: 'slash' },
   howl: { n: '울부짖기', mp: 0, kind: 'buff', area: 'all', st: 'atkUp', turns: 2, fx: 'buff' }, whirl: { n: '도끼 회오리', mp: 0, kind: 'phys', p: 1.15, area: 'around', rad: 1, fx: 'slash' }, knife: { n: '단검 던지기', mp: 0, kind: 'phys', p: .9, r: 3, fx: 'arrow' },
@@ -35,7 +36,7 @@ const SK = {
 const HERO = {
   rian: { n: '리안', job: '별지기', base: { hp: 46, mp: 12, atk: 10, def: 6, mag: 4, res: 4, spd: 8 }, gr: { hp: 9.5, mp: 2.1, atk: 2.2, def: 1.5, mag: .8, res: 1.1, spd: .55 }, mov: 4, r: [1, 1], fx: 'slash', w: 'sword', sk: [[1, 'starcut'], [4, 'spin'], [8, 'dash'], [12, 'oath'], [16, 'dawn']] },
   sera: { n: '세라', job: '천문술사', base: { hp: 34, mp: 22, atk: 5, def: 4, mag: 11, res: 7, spd: 7 }, gr: { hp: 6.6, mp: 3.8, atk: 1.1, def: 1, mag: 2.4, res: 1.6, spd: .5 }, mov: 3, r: [1, 1], fx: 'slash', w: 'staff', sk: [[1, 'fire'], [1, 'heal'], [5, 'ice'], [9, 'starrain'], [12, 'healall'], [16, 'meteor']] },
-  dorn: { n: '도른', job: '대장장이', base: { hp: 58, mp: 10, atk: 11, def: 9, mag: 3, res: 3, spd: 5 }, gr: { hp: 12, mp: 1.7, atk: 2.4, def: 1.9, mag: .5, res: .8, spd: .35 }, mov: 3, r: [1, 1], fx: 'slash', w: 'hammer', sk: [[1, 'smash'], [8, 'iron'], [11, 'quake'], [15, 'forge']] },
+  dorn: { n: '도른', job: '대장장이', base: { hp: 58, mp: 10, atk: 11, def: 9, mag: 3, res: 3, spd: 6 }, gr: { hp: 12, mp: 1.9, atk: 2.4, def: 1.9, mag: .5, res: .8, spd: .42 }, mov: 4, r: [1, 1], fx: 'slash', w: 'hammer', sk: [[1, 'smash'], [1, 'toss'], [8, 'iron'], [11, 'quake'], [15, 'forge']] },
   pio: { n: '피오', job: '도적', base: { hp: 38, mp: 12, atk: 9, def: 5, mag: 5, res: 5, spd: 11 }, gr: { hp: 7.6, mp: 2.2, atk: 2.1, def: 1.15, mag: 1, res: 1.2, spd: .75 }, mov: 5, r: [2, 4], fx: 'arrow', w: 'bow', sk: [[1, 'twin'], [1, 'steal'], [11, 'venom'], [15, 'volley']] }
 };
 

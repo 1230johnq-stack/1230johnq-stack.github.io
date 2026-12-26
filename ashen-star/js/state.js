@@ -5,6 +5,7 @@ const newHero = (id, lv, eq) => { const h = { id, lv, exp: 0, hp: 1, mp: 1, eq: 
 function stat(h) {
   const d = HERO[h.id], s = {}; for (const k in d.base) s[k] = Math.floor(d.base[k] + d.gr[k] * (h.lv - 1));
   s.mov = d.mov; for (const k in h.eq) { const i = IT[h.eq[k]]; if (i) for (const q of ['hp', 'atk', 'def', 'mag', 'res', 'spd', 'mov']) if (i[q]) s[q] += i[q]; }
+  const z = setOf(h.eq); if (z) for (const q in z.st) s[q] += z.st[q];
   s.max = s.hp; s.mmax = s.mp; return s;
 }
 // 옛 저장 기록에서 이제 못 입는 장비는 같은 등급의 직업 장비로 바꿔 준다. 짝이 없으면 가방에 넣는다.
@@ -12,7 +13,8 @@ function fixGear() {
   const swap = { sera: { ar2: 'rb2', ar3: 'rb3', ar4: 'rb4', ar5: 'rb5' }, pio: { ar3: 'lt3', ar4: 'lt4', ar5: 'lt5' } };
   for (const h of G.party) for (const k in h.eq) { const id = h.eq[k]; if (!id || canWear(h.id, id)) continue; h.eq[k] = swap[h.id]?.[id] || null; if (!h.eq[k]) give(id); const s = stat(h); h.hp = Math.min(h.hp, s.max); h.mp = Math.min(h.mp, s.mmax); }
 }
-const skillsOf = h => HERO[h.id].sk.filter(s => s[0] <= h.lv).map(s => s[1]);
+const skillList = h => [...HERO[h.id].sk, ...(G?.F['q_' + h.id] === 2 ? [[1, OWNSK[h.id]]] : [])]; // 개인 이야기를 마치면 전용 스킬이 더해진다
+const skillsOf = h => skillList(h).filter(s => s[0] <= h.lv).map(s => s[1]);
 function newGame() {
   G = { v: 1, party: [newHero('rian', 1, { a: 'ar1' })], inv: { herb: 3 }, gold: 40, F: {}, map: 'home', x: 4, y: 4, dir: 0, time: 0, seen: {} };
 }
@@ -34,7 +36,7 @@ const store = { get(k) { try { return localStorage.getItem(k) ?? mem[k] ?? null;
 const SK_ = s => 'ashenstar.save.' + s;
 function save() { if (FAST) return; G.when = Date.now(); store.set(SK_(G.slot || 'a'), JSON.stringify(G)); }
 function peek(slot) { try { const d = JSON.parse(store.get(SK_(slot))); return d && d.v === 1 && MAPS[d.map] ? d : null; } catch { return null; } }
-const opt = { m: .7, s: .8, spd: 1, auto: 0 };
+const opt = { m: .7, s: .8, spd: 1, auto: 0, mp: 1 };
 function saveOpt() { store.set('ashenstar.opt', JSON.stringify(opt)); applyOpt(); }
 function applyOpt() { Snd.vol.m = opt.m; Snd.vol.s = opt.s; Snd.apply(); }
 const mapName = m => MAPS[m]?.n || '';

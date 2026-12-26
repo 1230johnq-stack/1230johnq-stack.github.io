@@ -31,7 +31,8 @@ const DEX = {
   eye: ['별의 뒤편', '한 번이라도 눈을 맞춰 주기를 바란다.'], vghost: ['별의 뒤편', '이름을 불러 주면 잠깐 웃는다.'], shade: ['별의 뒤편', '별빛이 닿지 않은 자리에서 태어난 기사.'], sh_rian: ['별의 뒤편', '십 년을 더 혼자 밤을 새운 리안.'], sh_sera: ['별의 뒤편', '별을 보고도 적어 두지 않은 세라.'], sh_dorn: ['별의 뒤편', '이름을 새기지 않은 도른.'], sh_pio: ['별의 뒤편', '집으로 돌아가지 않은 피오.'], void: ['별의 뒤편', '이름이 없어서 이름을 먹었다.'], void2: ['별의 뒤편', '칠백 년 동안 한 사람을 기다린 별.'],
   kslime: ['벨포트 게시판', '금화를 삼키고 자랐다. 흔들면 짤랑거린다.'], kwolf: ['벨포트 게시판', '늑대들이 형님이라 부른다.'], kscorp: ['벨포트 게시판', '그림자를 등에 지고 다닌다.'], kmush: ['벨포트 게시판', '신하는 전부 버섯이다. 회의가 아주 조용하다.'], bug: ['???', '이 세계의 것이 아니다. 고치면 고칠수록 늘어난다.']
 };
-const dexN = () => Object.keys(G.dex || {}).filter(k => DEX[k]).length, DEXMAX = Object.keys(DEX).length;
+let DEXMAX = Object.keys(DEX).length;
+const dexN = () => Object.keys(G.dex || {}).filter(k => DEX[k]).length;
 { const r = reward; reward = async ids => { for (const i of ids) if (DEX[i]) (G.dex ||= {})[i] = (G.dex[i] || 0) + 1; await r(ids); if (dexN() >= 10 && !G.F.dexTip) { G.F.dexTip = 1; await notice('몬스터 도감에 열 종이 채워졌다! 「메뉴 → 컬렉션」에서 볼 수 있다.'); } }; }
 // 도감이 생기기 전에 이미 쓰러뜨린, 다시 만날 수 없는 상대를 채워 준다
 const DEX_OLD = { bardo: 'bardo', golem: 'golem', hark: 'hark', end: 'belkas king', owl: 'owl', djinn: 'djinn', shadow: 'sh_rian sh_sera sh_dorn sh_pio', end2: 'void void2', medal: 'bug' };
@@ -44,7 +45,7 @@ async function dexMenu() {
   } });
 }
 // ── 상 ── 저절로 받는다
-const PRIZE = { bits: [[10, 'bt1', async () => { await getGold(400); await getItem('dew', 3); }], [20, 'bt2', () => getItem('starpin')], [30, 'bt3', () => getItem('stardust')]], dex: [[12, 'dx1', async () => { await getGold(300); await getItem('herb2', 3); }], [22, 'dx2', () => getItem('hunter')], [38, 'dx3', () => getItem('scholar')], [48, 'dx4', () => getGold(10000)]] };
+const PRIZE = { bits: [[10, 'bt1', async () => { await getGold(400); await getItem('dew', 3); }], [20, 'bt2', () => getItem('starpin')], [30, 'bt3', () => getItem('stardust')]], dex: [[12, 'dx1', async () => { await getGold(300); await getItem('herb2', 3); }], [22, 'dx2', () => getItem('hunter')], [38, 'dx3', () => getItem('scholar')], [53, 'dx4', () => getGold(10000)]] };
 async function prize(k) { for (const [n, f, fn] of PRIZE[k]) if ((k === 'bits' ? bits() : dexN()) >= n && !F(f)) { G.F[f] = 1; await notice(k === 'bits' ? `별조각 ${n}개를 모았다! 별조각이 한데 모여 빛난다.` : `몬스터 ${n}종을 기록했다! 세라가 상을 챙겨 준다.`); await fn(); } }
 async function collectMenu() {
   await prize('dex'); let sel = 0; for (; ;) {

@@ -1,16 +1,18 @@
 'use strict';
 // 격자 턴제 전투
-const BW = 9, BH = 8, C = 24;
+let BW = 9, BH = 8, C = 24;
+// 전장 크기: 이야기가 뒤로 갈수록 넓어지고(칸은 작아진다), 넓은 곳에서는 모두 한 걸음씩 더 간다
+const FIELD = { isle: 1, lib: 1, desert: 1, hourglass: 1, void: 2 }, FSIZE = [[9, 8, 24], [10, 9, 22], [11, 10, 20]];
 const DV = [[0, 1], [-1, 0], [1, 0], [0, -1]];
 const dirTo = (a, b) => { const x = b.x - a.x, y = b.y - a.y; return Math.abs(x) >= Math.abs(y) ? (x < 0 ? 1 : 2) : (y < 0 ? 3 : 0); };
 const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 let B = null;
 function foe(id, x, y) {
   const e = EN[id], l = B.lvl || e.lv, m = k => e[k] ?? 1;
-  const max = Math.round((17 + l * 9) * m('hp'));
-  return { side: 1, id, n: e.n, s: e.s, lv: l, x, y, dir: 1, hp: max, max, mp: 999, atk: Math.round((7 + l * 2.9) * m('atk')), def: Math.round((3 + l * 1.75) * m('def')), mag: Math.round((6 + l * 2.7) * (e.mag ?? .5)), res: Math.round(3 + l * 1.2), spd: (6 + l * .55) * m('spd'), mov: e.mov || 4, r: e.r || [1, 1], fx: e.fx || 'slash', sk: e.sk || [], fly: e.fly, boss: e.boss, scale: e.scale || 1, weak: e.weak, st: {} };
+  const max = Math.round((17 + l * 9) * m('hp') * (e.boss ? 1 : l < 6 ? 1.1 : l < 14 ? 1.45 : 1.9));
+  return { side: 1, id, n: e.n, s: e.s, lv: l, x, y, dir: 1, hp: max, max, mp: 999, atk: Math.round((7 + l * 2.9) * m('atk')), def: Math.round((3 + l * 1.75) * m('def')), mag: Math.round((6 + l * 2.7) * (e.mag ?? .5)), res: Math.round(3 + l * 1.2), spd: (6 + l * .55) * m('spd'), mov: (e.mov || 4) + (B.big ? 1 : 0), r: e.r || [1, 1], fx: e.fx || 'slash', sk: e.sk || [], fly: e.fly, boss: e.boss, scale: e.scale || 1, weak: e.weak, st: {} };
 }
-function ally(h, x, y) { const s = stat(h), d = HERO[h.id]; return { side: 0, h, n: d.n, s: h.id, lv: h.lv, x, y, dir: 2, hp: h.hp, max: s.max, mp: h.mp, mmax: s.mmax, atk: s.atk, def: s.def, mag: s.mag, res: s.res, spd: s.spd, mov: s.mov, r: d.r, fx: d.fx, sk: skillsOf(h).map(k => [k, 1]), scale: 1, st: {} }; }
+function ally(h, x, y) { const s = stat(h), d = HERO[h.id]; return { side: 0, h, n: d.n, s: h.id, lv: h.lv, x, y, dir: 2, hp: h.hp, max: s.max, mp: h.mp, mmax: s.mmax, atk: s.atk, def: s.def, mag: s.mag, res: s.res, spd: s.spd, mov: s.mov + (B.big ? 1 : 0), set: setOf(h.eq), r: d.r, fx: d.fx, sk: skillsOf(h).map(k => [k, 1]), scale: 1, st: {} }; }
 const alive = s => B.u.filter(u => u.hp > 0 && (s == null || u.side === s));
 const at = (x, y) => B.u.find(u => u.hp > 0 && u.x === x && u.y === y);
 const inB = (x, y) => x >= 0 && y >= 0 && x < BW && y < BH;
@@ -27,7 +29,7 @@ function dmg(a, t, s, from) {
   if (s.kind === 'heal') return Math.round((a.mag * 1.9 + 14) * s.p);
   if (s.kind === 'mag') v = a.mag * 1.75 * s.p - t.res * .75; else v = a.atk * 1.6 * s.p - t.def * (s.p > 1 ? 1.1 : 1);
   if (s.kind === 'phys') v *= facing(from || a, t);
-  if (a.st.atkUp) v *= 1.3; if (t.st.defUp) v *= .7; if (t.st.guard) v *= .55; if (s.el && t.weak === s.el) v *= 1.4;
+  if (a.st.atkUp) v *= 1.3; if (t.st.defUp) v *= .7; if (t.st.guard) v *= .55; if (a.set?.boss && t.boss) v *= 1 + a.set.boss; if (t.set?.cut) v *= 1 - t.set.cut; if (s.el && t.weak === s.el) v *= 1.4;
   return Math.max(1, Math.round(v)) * (s.hits || 1);
 }
 // 스킬 중심칸 c에서 맞는 대상
@@ -48,17 +50,19 @@ function arena(kind, seed) {
   const [gr, obs] = ARENA[kind], R = seeded(seed), c = mkCanvas(BW * C, BH * C), k = c.getContext('2d'); B.ob = {}; B.obs = [];
   for (let y = 0; y < BH * C; y += T) for (let x = 0; x < BW * C; x += T) paintGround(k, gr, x, y, R);
   k.fillStyle = 'rgba(20,10,30,.13)'; for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) { if ((x + y) % 2) k.fillRect(x * C, y * C, C, C); k.fillRect(x * C, y * C, C, 1); k.fillRect(x * C, y * C, 1, C); }
-  const n = B.boss ? 3 : 4 + Math.floor(R() * 3);
-  for (let i = 0; i < n; i++) { const x = 3 + Math.floor(R() * 3), y = Math.floor(R() * BH), q = x + y * BW; let near = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) if (B.ob[q + a + b * BW]) near = 1; if (near || B.ob[q]) continue; B.ob[q] = 1; B.obs.push({ x, y, o: obs[Math.floor(R() * obs.length)] }); }
+  const n = (B.boss ? 3 : 4 + Math.floor(R() * 3)) + B.big;
+  for (let i = 0; i < n; i++) { const x = 3 + Math.floor(R() * (BW - 6)), y = Math.floor(R() * BH), q = x + y * BW; let near = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) if (B.ob[q + a + b * BW]) near = 1; if (near || B.ob[q]) continue; B.ob[q] = 1; B.obs.push({ x, y, o: obs[Math.floor(R() * obs.length)] }); }
   B.bg = c;
 }
 
 async function battle(ids, kind = 'grass', o = {}) {
   const prevMusic = o.prev ?? Snd.cur, snap = JSON.stringify(G);
   if (!FAST) { Snd.fx('alert'); Snd.play(o.boss ? 'boss' : 'battle'); for (let i = 0; i < 3; i++) { fadeC = '#fff6d8'; await fade(.7, 70); await fade(0, 70); } fadeC = '#0a0612'; await fade(1, 160); }
-  B = { u: [], fx: [], round: 0, q: [], msg: '', boss: o.boss, lvl: o.lvl, over: 0, auto: !!opt.auto || FAST, stole: 0, inv0: 1 };
+  const big = G.map === 'stower' ? 2 : Math.max(FIELD[kind] || 0, o.big || 0); [BW, BH, C] = FSIZE[big];
+  B = { big, u: [], fx: [], round: 0, q: [], msg: '', boss: o.boss, lvl: o.lvl, over: 0, auto: !!opt.auto || FAST, stole: 0, inv0: 1 };
   arena(kind, o.boss ? 77 : Math.floor(Math.random() * 1e6));
   const ap = [[1, 3], [0, 4], [1, 5], [0, 2]], ep = o.boss ? [[['king', 'void', 'void2'].includes(ids[0]) ? 6 : 7, 3], [6, 1], [6, 6], [8, 5], [8, 1]] : [[7, 3], [7, 5], [8, 2], [8, 6], [6, 4]];
+  { const dx = BW - 9, dy = (BH - 8) >> 1; for (const q of ap) q[1] += dy; for (const q of ep) { q[0] += dx; q[1] += dy; } }
   G.party.forEach((h, i) => { if (h.hp > 0 || o.boss) { if (h.hp <= 0) h.hp = 1; B.u.push(ally(h, ...ap[i])); } });
   ids.forEach((id, i) => B.u.push(foe(id, ...ep[i])));
   const cnt = {}; for (const u of B.u) if (u.side && ids.filter(i => i === u.id).length > 1) { cnt[u.id] = (cnt[u.id] || 0) + 1; u.n += ' ' + 'ABCDE'[cnt[u.id] - 1]; }
@@ -69,12 +73,14 @@ async function battle(ids, kind = 'grass', o = {}) {
   let end = null;
   while (end === null) {
     if (++B.round > 200) { end = 'win'; break; }
-    B.q = alive().map(u => [u.spd * rnd(.92, 1.08), u]).sort((a, b) => b[0] - a[0]).map(a => a[1]);
+    // 차례: 속도 차이는 완만하게 반영하고, 지난 전투나 지난 바퀴에 나설 기회가 없던 동료가 먼저 움직인다
+    B.q = alive().map(u => [(15 + u.spd * .4) * rnd(.86, 1.14) + (!u.side && !u.did && (B.round > 1 || G.idle?.[u.s]) ? 99 : 0), u]).sort((a, b) => b[0] - a[0]).map(a => a[1]);
     while (B.q.length && end === null) {
       const u = B.q[0]; if (u.hp <= 0) { B.q.shift(); continue; }
       B.cur = u; delete u.st.guard;
       if (u.st.poison) { const d = Math.max(1, Math.round(u.max * (u.boss ? .03 : .07))); await hurt(u, d, '#c77af0'); }
       for (const k in u.st) if (k !== 'stun' && --u.st[k] <= 0) delete u.st[k];
+      if (u.hp > 0 && u.set) { if (u.set.hpr && u.hp < u.max) { const v = Math.min(u.max - u.hp, Math.round(u.max * u.set.hpr)); u.hp += v; pop(u, '+' + v, '#7af09a'); } if (u.set.mpr) u.mp = Math.min(u.mmax, u.mp + Math.max(1, Math.round(u.mmax * u.set.mpr))); }
       if (u.hp > 0) {
         if (u.st.stun) { delete u.st.stun; pop(u, '기절', '#ffe08a'); await wait(350); }
         else if (u.side || B.auto) await aiTurn(u); else { const r = await playerTurn(u); if (r === 'run') { end = 'run'; break; } }
@@ -82,9 +88,10 @@ async function battle(ids, kind = 'grass', o = {}) {
       B.q.shift();
       if (!alive(1).length) end = 'win'; else if (!alive(0).length) end = 'lose';
     }
+    if (end === null && B.mark && B.mark.at <= B.round) { await blast(); if (!alive(0).length) end = 'lose'; }
   }
   B.cur = null;
-  for (const u of B.u) if (!u.side) { u.h.hp = Math.max(0, u.hp); u.h.mp = u.mp; }
+  for (const u of B.u) if (!u.side) { u.h.hp = Math.max(0, u.hp); u.h.mp = u.mp; (G.idle ||= {})[u.s] = u.did ? 0 : 1; }
   if (end === 'win') await reward(ids);
   if (end === 'lose') {
     Snd.play(''); Snd.fx('lose'); await wait(500); await fade(1, 500); drop(L); B = null; if (FAST) return 'lose';
@@ -127,16 +134,17 @@ async function walk(u, c) {
   for (const s of p) { u.dir = dirTo(u, s); const a = u.x, b = u.y; u.x = s.x; u.y = s.y; if (!FAST) { Snd.fx('step'); await anim(95, t => { u.px = a + (s.x - a) * t; u.py = b + (s.y - b) * t; u.wk = 1; }); } u.px = u.x; u.py = u.y; } u.wk = 0;
 }
 async function act(u, s, c) {
+  u.did = 1;
   const ts = targets(u, s, c); u.mp -= s.mp; if (ts[0] && ts[0] !== u && !(s.area === 'around' || s.area === 'all')) u.dir = dirTo(u, s.area === 'aoe' ? c : ts[0]);
   if (!s.basic) { B.msg = `${u.n}: ${s.n}`; }
-  if (!FAST) { const v = DV[u.dir]; if (s.kind === 'phys' && s.fx !== 'arrow') { await anim(110, p => { u.lx = -v[0] * 3 * p; u.ly = -v[1] * 3 * p; }); await anim(70, p => { u.lx = v[0] * 9 * p; u.ly = v[1] * 9 * p; }); } else { Snd.fx('buff'); const [x, y] = scr(u.x, u.y); if (!s.basic) for (let i = 0; i < 12; i++) spark(x + rnd(-10, 10), y - rnd(0, 6), 1, ['#ffe08a', '#bfe6ff'], { v: 6, up: -40, l: .7 }); await anim(s.basic ? 120 : 300, p => { u.lift = Math.sin(p * 3.14) * 4; }); } await playFx(u, s, c, ts); }
+  if (!FAST) { const v = DV[u.dir]; if (s.kind === 'phys' && s.fx !== 'arrow' && !s.far) { await anim(110, p => { u.lx = -v[0] * 3 * p; u.ly = -v[1] * 3 * p; }); await anim(70, p => { u.lx = v[0] * 9 * p; u.ly = v[1] * 9 * p; }); } else { Snd.fx('buff'); const [x, y] = scr(u.x, u.y); if (!s.basic) for (let i = 0; i < 12; i++) spark(x + rnd(-10, 10), y - rnd(0, 6), 1, ['#ffe08a', '#bfe6ff'], { v: 6, up: -40, l: .7 }); await anim(s.basic ? 120 : 300, p => { u.lift = Math.sin(p * 3.14) * 4; }); } await playFx(u, s, c, ts); }
   for (let h = 0; h < (s.hits || 1); h++) {
     const js = [];
     for (const t of ts) {
       if (t.hp <= 0) continue;
       if (s.kind === 'heal') { const v = Math.round(dmg(u, t, s) * rnd(.95, 1.05)); t.hp = Math.min(t.max, t.hp + v); pop(t, '+' + v, '#7af09a'); continue; }
       if (s.kind === 'buff') { t.st[s.st] = s.turns + (t === u ? 1 : 0); pop(t, s.st === 'atkUp' ? '공격 UP' : '방어 UP', '#ffe08a'); continue; }
-      let v = dmg(u, t, s) / (s.hits || 1) * rnd(.92, 1.08); const crit = s.kind === 'phys' && Math.random() < (u.side ? .05 : .1), wk = s.el && t.weak === s.el; if (crit) v *= 1.5; v = Math.max(1, Math.round(v));
+      let v = dmg(u, t, s) / (s.hits || 1) * rnd(.92, 1.08); const crit = s.kind === 'phys' && Math.random() < (u.side ? .05 : .1 + (u.set?.crit || 0)), wk = s.el && t.weak === s.el; if (crit) v *= 1.5; v = Math.max(1, Math.round(v));
       const f = s.kind === 'phys' ? facing(u, t) : 1; Snd.fx(crit || f > 1.3 ? 'crit' : 'hit');
       js.push(hurt(t, v, u.side ? '#ff8a7a' : '#fff', crit || f > 1.3 || wk).then(() => { if (t.hp > 0 && s.st && Math.random() < s.ch * (t.boss ? .35 : 1)) { t.st[s.st] = s.turns; pop(t, s.st === 'poison' ? '중독' : '기절', '#c77af0'); } }));
       if (!FAST && h === 0) { if (crit) pop(t, 'CRITICAL!', '#ff9a5a'); else if (f > 1.3) pop(t, 'BACK!', '#ffb86a'); else if (wk) pop(t, 'WEAK!', '#ffb86a'); }
@@ -150,6 +158,8 @@ async function act(u, s, c) {
 async function playFx(u, s, c, ts) {
   const [ux, uy] = scr(u.x, u.y), one = s.area === 'aoe' ? [c] : ts, ps = one.map(t => scr(t.x, t.y)); if (!ps.length) return;
   const E = (o, ms) => { const e = { ...o, p: 0 }; B.fx.push(e); return anim(ms, p => { e.p = p; if (p >= 1) e.dead = 1; }); };
+  const own = s.sfx ? SFX[s.sfx] : s.basic && HIT[u.s] ? nextHit(u) : null;
+  if (own) return own({ u, s, c, ts, ps, E, ux, uy, a: Math.atan2(DV[u.dir][1], DV[u.dir][0]), P: (ms, d) => E({ k: 'fn', d }, ms) });
   if (s.fx === 'slash' || (s.fx === 'light' && s.kind === 'phys')) { Snd.fx(s.fx === 'light' ? 'light' : 'swing'); await Promise.all(ps.map(([x, y]) => E({ k: 'arc', x, y: y - 9, c: s.fx === 'light' ? '#ffe98a' : '#fff', r: s.p > 2 ? 26 : 15, dir: u.dir }, s.p > 2 ? 300 : 150))); if (s.fx === 'light') ps.forEach(([x, y]) => spark(x, y - 9, 18, ['#ffe98a', '#fff', '#ffc23c'], { v: 80 })); }
   else if (s.fx === 'arrow') { for (let i = 0; i < (s.hits || 1); i++) { Snd.fx('bow'); if (s.area === 'aoe') { const [x, y] = ps[0]; await Promise.all([...Array(9)].map((_, i) => E({ k: 'arrow', x0: x + rnd(-30, 30) - 20, y0: y - 120, x: x + rnd(-24, 24), y: y + rnd(-22, 10) }, 200 + i * 40))); } else await Promise.all(ps.map(([x, y]) => E({ k: 'arrow', x0: ux, y0: uy - 11, x, y: y - 10 }, 60 + Math.hypot(x - ux, y - uy) * 1.3))); } }
   else if (s.fx === 'fire') { await Promise.all(ps.map(([x, y]) => E({ k: 'ball', x0: ux, y0: uy - 14, x, y: y - 9, c: ['#d8502a', '#ff9a3c', '#ffe98a'] }, 260))); Snd.fx('fire'); ps.forEach(([x, y]) => { for (let i = 0; i < 26; i++) spark(x + rnd(-9, 9), y - rnd(0, 6), 1, ['#d8502a', '#ff9a3c', '#ffe98a'], { v: 14, up: -55, l: .7, s: 3 }); }); await wait(170); }
@@ -169,23 +179,43 @@ function plan(u) {
     for (const c of cells) for (const t of centers(u, s, c)) {
       const l = targets(u, s, t, c); if (!l.length) continue; let v = 0;
       for (const q of l) { if (s.kind === 'heal') { const m = q.max - q.hp; if (q.hp / q.max < .55) v += Math.min(m, dmg(u, q, s)) * 1.25; } else { const d = Math.min(q.hp, dmg(u, q, s, c)); v += d + (d >= q.hp ? 14 + q.lv * 3 : 0) + (1 - q.hp / q.max) * 5; } }
-      v -= s.mp * (.35 + u.lv * .09); v -= c.d * .12; const nd = Math.min(...foes.map(f => dist(f, c))); if (u.r[1] > 1 || u.s === 'sera') v += Math.min(nd, 3) * 1.2; v += Math.random() * (turned ? 2.5 : .5);
+      v -= s.mp * (.35 + u.lv * .09); v -= c.d * .12; if (inMark(u, c)) v -= u.max * .5; const nd = Math.min(...foes.map(f => dist(f, c))); if (u.r[1] > 1 || u.s === 'sera') v += Math.min(nd, 3) * 1.2; v += Math.random() * (turned ? 2.5 : .5);
       if (v > 0 && (!best || v > best.v)) best = { v, c, s, t };
     }
   }
   if (best) return best;
   // 닿지 않으면 가장 가까운 상대 쪽으로
   const full = reach(u, 99), goal = [...full.values()].filter(c => foes.some(f => dist(f, c) <= u.r[1])).sort((a, b) => a.d - b.d)[0];
-  if (goal) { let c = goal; const ok = new Set(cells.map(c => c.x + c.y * BW)); while (c.p && !(c.d <= u.mov && ok.has(c.x + c.y * BW))) c = c.p; return { c }; }
+  if (goal) { let c = goal; const ok = new Set(cells.filter(c => !inMark(u, c)).map(c => c.x + c.y * BW)); while (c.p && !(c.d <= u.mov && ok.has(c.x + c.y * BW))) c = c.p; return { c }; }
   return { c: cells.sort((a, b) => Math.min(...foes.map(f => dist(f, a))) - Math.min(...foes.map(f => dist(f, b))))[0] };
 }
 async function aiTurn(u) {
-  await wait(140);
+  await wait(140); if (u.boss && await bossTurn(u)) return;
   if (!u.side) { const down = B.u.find(x => !x.side && x.hp <= 0), low = alive(0).find(x => x.hp / x.max < .35 && dist(x, u) <= 3); // 자동 전투도 도구를 쓴다
-    if (down && has('feather')) return useItem(u, 'feather', down); const it = has('herb3') ? 'herb3' : has('herb2') ? 'herb2' : has('herb') ? 'herb' : null; if (low && it && !(u.s === 'sera' && u.mp >= 4)) return useItem(u, it, low); if (u.s === 'sera' && u.mp < 4 && has('dew')) return useItem(u, 'dew', u); }
+    if (down && has('feather')) return useItem(u, 'feather', down); const it = has('herb3') ? 'herb3' : has('herb2') ? 'herb2' : has('herb') ? 'herb' : null; if (low && it && !(u.s === 'sera' && u.mp >= 4)) return useItem(u, it, low); 
+    if (opt.mp !== 0 && u.mp < u.mmax * .2) { const lack = u.mmax - u.mp, k = lack >= 45 && has('dew2') ? 'dew2' : ['dew', 'dew2', 'bread'].find(has); if (k) return useItem(u, k, u); if (!B.noMp) { B.noMp = 1; toast('MP를 채울 아이템이 없습니다'); } } }
   const p = plan(u); if (p.c && p.c.d) await walk(u, p.c); if (p.s) await act(u, p.s, p.t); else await wait(80);
 }
+// ── 보스의 특별한 행동 ── mk: 바닥에 예고한 뒤 다음 바퀴 끝에 터지는 공격, call: 체력이 줄면 부하를 부른다
+const inMark = (u, c) => !u.side && !!B.mark && B.mark.cells.has(c.x + c.y * BW);
+async function bossTurn(u) {
+  const e = EN[u.id], n = u.called || 0;
+  if (e.call && n < e.call.at.length && u.hp / u.max <= e.call.at[n]) { u.called = n + 1; let k = 0; for (let r = 1; r < 5 && k < e.call.n; r++) for (const [a, b] of [[-r, 0], [0, -r], [0, r], [r, 0], [-r, -r], [-r, r]]) { const x = u.x + a, y = u.y + b; if (k >= e.call.n || !inB(x, y) || at(x, y) || B.ob[x + y * BW]) continue; const f = foe(e.call.id, x, y); f.px = x; f.py = y; B.u.push(f); k++; if (!FAST) { const [X, Y] = scr(x, y); spark(X, Y - 8, 18, ['#6a5a7a', '#fff'], { v: 50 }); } } B.msg = e.call.s; Snd.fx('dark'); await wait(900); B.msg = ''; return true; }
+  if (!e.mk || B.mark || B.round % e.mk.every !== (e.mk.first ?? 1)) return false;
+  const S = new Set(), add = (x, y) => { if (inB(x, y)) S.add(x + y * BW); }, l = alive(0), m = e.mk;
+  if (m.shape === 'rows') for (const t of l.slice().sort(() => Math.random() - .5).slice(0, 2)) for (let x = 0; x < BW; x++) add(x, t.y);
+  if (m.shape === 'around') for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) if (dist(u, { x, y }) <= 3) add(x, y);
+  if (m.shape === 'cross') for (const t of l) { add(t.x, t.y); for (const [a, b] of DV) add(t.x + a, t.y + b); }
+  if (m.shape === 'stripe') { const o = B.round % 2 ? 0 : 1; for (let x = 0; x < BW; x++) if (Math.floor(x / 2) % 2 === o) for (let y = 0; y < BH; y++) add(x, y); }
+  B.mark = { cells: S, at: B.round + 1, u, m, t: now }; B.msg = m.s; Snd.fx('alert'); await wait(1500); B.msg = ''; return true;
+}
+async function blast() {
+  const { cells, u, m } = B.mark, l = alive(0).filter(t => cells.has(t.x + t.y * BW)); if (u.hp <= 0) { B.mark = null; return; }
+  B.msg = `${u.n}: ${m.n}`; Snd.fx('quake'); shakeT = .5; if (!FAST) { const ks = [...cells]; await Promise.all(ks.map(k => wait(Math.random() * 180).then(() => { const [x, y] = scr(k % BW, Math.floor(k / BW)); spark(x, y - 6, 5, m.c, { v: 40, up: -60, l: .7, s: 3 }); }))); }
+  B.mark = null; await Promise.all(l.map(t => { const s = { kind: m.mag ? 'mag' : 'phys', p: m.p, el: m.el }, v = Math.round(dmg(u, t, s, { x: t.x, y: t.y }) * rnd(.95, 1.05)); return hurt(t, v, '#ff8a7a', 1).then(() => { if (t.hp > 0 && m.st) t.st[m.st] = 1; }); })); if (!l.length) { B.msg = '모두 피했다!'; await wait(500); } await wait(250); B.msg = '';
+}
 async function useItem(u, id, t) {
+  u.did = 1;
   const i = IT[id]; give(id, -1); B.msg = `${u.n}: ${i.n}`; if (t !== u) u.dir = dirTo(u, t); Snd.fx('heal');
   if (i.rev) { if (at(t.x, t.y)) { const c = [...reach(u, 3).values()].find(c => !c.no && c.d); if (c) { t.x = t.px = c.x; t.y = t.py = c.y; } } t.hp = Math.round(t.max * .4); t.fade = 1; t.st = {}; pop(t, '부활', '#ffe08a'); }
   if (i.hp) { const v = Math.min(i.hp, t.max - t.hp); t.hp += v; pop(t, '+' + v, '#7af09a'); } if (i.mp) { const v = Math.min(i.mp, t.mmax - t.mp); t.mp += v; pop(t, 'MP +' + v, '#8ac8ff'); } if (i.cure) delete t.st.poison;
@@ -241,6 +271,7 @@ function drawBattle() {
   const { ox, oy } = B; g.fillStyle = '#17101f'; g.fillRect(0, 0, W, H);
   g.fillStyle = '#efe0b4'; g.fillRect(ox - 2, oy - 2, BW * C + 4, BH * C + 4); g.fillStyle = '#120a1e'; g.fillRect(ox - 1, oy - 1, BW * C + 2, BH * C + 2); g.drawImage(B.bg, ox, oy);
   const cell = (x, y, c, a) => { g.globalAlpha = a; g.fillStyle = c; g.fillRect(ox + x * C + 1, oy + y * C + 1, C - 2, C - 2); g.globalAlpha = 1; }, frame = (x, y, c) => { g.fillStyle = c; const X = ox + x * C, Y = oy + y * C, q = Math.floor(now / 200) % 2; for (const [a, b, w, h] of [[0, 0, 7, 2], [0, 0, 2, 7], [C - 7, 0, 7, 2], [C - 2, 0, 2, 7], [0, C - 2, 7, 2], [0, C - 7, 2, 7], [C - 7, C - 2, 7, 2], [C - 2, C - 7, 2, 7]]) g.fillRect(X + a + (a ? q : -q), Y + b + (b ? q : -q), w, h); };
+  if (B.mark) for (const k of B.mark.cells) { const X = k % BW, Y = Math.floor(k / BW); cell(X, Y, '#ff1a2a', .5 + Math.sin(now / 130) * .16); g.strokeStyle = '#ffd0a0'; g.lineWidth = 1; g.strokeRect(B.ox + X * C + 1.5, B.oy + Y * C + 1.5, C - 3, C - 3); }
   const h = B.hi;
   if (h && h.range) for (const k of h.range) cell(k % BW, Math.floor(k / BW), h.col, .3 + Math.sin(now / 250) * .07);
   let tg = []; if (h && h.s) { tg = targets(h.u, h.s, B.sel); if (h.s.area === 'aoe' || h.s.area === 'around') for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) if (dist({ x, y }, h.s.area === 'around' ? h.u : B.sel) <= h.s.rad) cell(x, y, h.col, .45); }
@@ -271,6 +302,7 @@ function drawBattle() {
 function drawFx() {
   for (const e of B.fx) {
     const p = e.p; if (e.k === 'pop') { const u = Math.min(1, e.t / .18); txt(e.s, e.x, e.y + (1 - Math.sin(u * 1.57)) * e.rise, e.c, { al: 'center', f: FB, ol: 1, sh: '#1b0f26' }); continue; }
+    if (e.k === 'fn') { g.save(); g.beginPath(); g.rect(B.ox, B.oy, BW * C, BH * C); g.clip(); e.d(p); g.restore(); continue; }
     if (e.k === 'arc') { const a0 = [1.57, 3.14, 0, -1.57][e.dir]; g.strokeStyle = e.c; g.globalAlpha = 1 - p * .6; g.lineWidth = 4 * (1 - p) + 1; g.beginPath(); g.arc(e.x, e.y, e.r, a0 - 1.5 + p * .6, a0 - 1.5 + p * 3); g.stroke(); g.globalAlpha = 1; }
     if (e.k === 'arrow') { const x = e.x0 + (e.x - e.x0) * p, y = e.y0 + (e.y - e.y0) * p, d = Math.hypot(e.x - e.x0, e.y - e.y0) || 1, ux = (e.x - e.x0) / d, uy = (e.y - e.y0) / d; g.strokeStyle = '#e8d9a8'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - ux * 11, y - uy * 11); g.lineTo(x, y); g.stroke(); g.fillStyle = '#fff'; g.fillRect(x - 1, y - 1, 3, 3); }
     if (e.k === 'ball') { const x = e.x0 + (e.x - e.x0) * p, y = e.y0 + (e.y - e.y0) * p - Math.sin(p * 3.14) * 12; e.c.forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, 6 - i * 2, 0, 7); g.fill(); }); spark(x, y, 1, e.c, { v: 12, l: .4 }); }
