@@ -5,7 +5,7 @@ let now = 0, SPEED = 1, FAST = false;
 const top_ = () => layers[layers.length - 1];
 const push = l => (layers.push(l), l), drop = l => { const i = layers.indexOf(l); if (i >= 0) layers.splice(i, 1); };
 const held = new Set();
-function key(k) { Snd.init(); const l = top_(); if (l && l.key) l.key(k); }
+function key(k) { const l = top_(); if (l && l.key) l.key(k); }
 const F11 = '12px G11', F9 = '10px G9', FB = '12px G11B', FT = '24px G11B';
 function txt(s, x, y, c = '#fdf6e3', o = {}) {
   g.font = o.f || F11; g.textAlign = o.al || 'left'; g.textBaseline = 'alphabetic'; x = Math.round(x); y = Math.round(y) + (o.f === F9 ? 9 : o.f === FT ? 21 : 10);

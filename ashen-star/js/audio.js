@@ -21,8 +21,9 @@ const Snd = (() => {
     ending: { bpm: 88, ch: 'C G Am Em F C F G C G Am Em F G C C', arp: .055, mel: 'g5.4 e5.2 g5.2 d5.6 b4.2 c5.3 d5.1 e5.2 a5.2 g5.6 r.2 a5.3 g5.1 f5.2 a5.2 g5.2 e5.2 c5.4 a4.2 c5.2 f5.2 e5.2 d5.6 r.2 c6.4 g5.2 e5.2 b5.4 d5.4 a5.2 c6.2 e6.2 c6.2 b5.6 g5.2 a5.3 b5.1 c6.2 f5.2 g5.2 d6.2 b5.4 c6.8 r.8' }
   };
   function init() {
-    if (ac) { if (ac.state !== 'running') ac.resume(); return; }
+    if (ac) { if (ac.state !== 'running') ac.resume().catch(() => { }); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { } // 아이폰 무음 스위치가 켜져 있어도 들리게
     ac = new A(); master = ac.createDynamicsCompressor(); master.connect(ac.destination);
     mus = ac.createGain(); fx = ac.createGain(); mus.connect(master); fx.connect(master); apply();
     for (const [n, d] of [['p25', .25], ['p12', .125], ['p50', .5]]) { const r = new Float32Array(24), im = new Float32Array(24); for (let i = 1; i < 24; i++) im[i] = 2 / (i * Math.PI) * Math.sin(Math.PI * i * d); waves[n] = ac.createPeriodicWave(r, im); }
@@ -77,6 +78,8 @@ const Snd = (() => {
     win: t => [[392, 0], [523, .12], [659, .24], [784, .36], [659, .54], [784, .66]].forEach(([f, d], i) => { tone('p25', f, t + d, i === 5 ? .6 : .13, .17, fx); tone('triangle', f / 2, t + d, i === 5 ? .6 : .13, .2, fx); }), lose: t => [392, 370, 349, 262].forEach((f, i) => tone('p25', f, t + i * .25, .3, .15, fx)),
     lamp: t => [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => tone('sine', f, t + i * .11, .7, .16, fx))
   };
+  // 터치 기기는 손을 뗄 때(pointerup·touchend·click)에만 소리 재생을 허락한다. 누를 때 켜면 계속 멈춰 있다.
+  for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, init, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
   return { init, play, vol, apply, TUNES, load, get cur() { return cur; }, fx: n => { if (ac && ac.state === 'running' && FX[n]) FX[n](ac.currentTime + .005); } };
 })();

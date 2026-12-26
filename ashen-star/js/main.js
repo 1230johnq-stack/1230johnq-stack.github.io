@@ -32,7 +32,7 @@ async function toTitle() {
 const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right', KeyZ: 'a', Enter: 'a', Space: 'a', KeyX: 'b', Escape: 'b', Backspace: 'b', KeyC: 'menu', KeyM: 'menu' };
 addEventListener('keydown', e => { const k = KEYS[e.code]; if (!k || e.metaKey || e.ctrlKey) return; e.preventDefault(); if (e.repeat && (k === 'a' || k === 'b' || k === 'menu')) return; held.add(k); key(k); });
 addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) held.delete(k); }); addEventListener('blur', () => held.clear());
-cv.addEventListener('pointerdown', e => { e.preventDefault(); Snd.init(); const r = cv.getBoundingClientRect(), l = top_(); if (l && l.tap) l.tap((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H); });
+cv.addEventListener('pointerdown', e => { e.preventDefault(); const r = cv.getBoundingClientRect(), l = top_(); if (l && l.tap) l.tap((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H); });
 for (const b of document.querySelectorAll('[data-k]')) { const k = b.dataset.k; b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('on'); key(k); }); for (const v of ['pointerup', 'pointercancel']) b.addEventListener(v, () => b.classList.remove('on')); }
 { // 십자 단추: 누른 채 미끄러져도 방향이 바뀐다
   const pad = document.getElementById('pad'); let cur = null, rep = 0; const set = k => { if (k === cur) return; if (cur) held.delete(cur); clearInterval(rep); cur = k; pad.dataset.d = k || ''; if (k) { held.add(k); key(k); rep = setInterval(() => { if (top_() !== Field) key(k); }, 170); } };
