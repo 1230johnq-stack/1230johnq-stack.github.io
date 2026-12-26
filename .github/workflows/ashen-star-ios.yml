@@ -1,10 +1,13 @@
 name: ashen-star iOS build
-# 자동 빌드는 꺼 두었다. 다시 켜려면 아래를 push / paths: ['ashen-star/**'] 로 바꾼다.
-on: workflow_dispatch
+# ashen-star/app/BUILD 의 숫자를 바꿔 올릴 때만 돈다. 비밀값 네 개가 등록되어 있으면 App Store Connect 까지 올린다.
+on:
+  workflow_dispatch:
+  push:
+    paths: ['ashen-star/app/BUILD']
 permissions:
   contents: read
 jobs:
-  build:
+  simulator:
     runs-on: macos-26
     timeout-minutes: 30
     defaults: { run: { working-directory: ashen-star/app } }
@@ -24,3 +27,39 @@ jobs:
           sleep 15 && xcrun simctl io "$ID" screenshot shot.png
       - uses: actions/upload-artifact@v4
         with: { name: simulator-screenshot, path: ashen-star/app/shot.png }
+  release:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults: { run: { working-directory: ashen-star/app } }
+    env:
+      KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+      TEAM: ${{ secrets.APPLE_TEAM_ID }}
+      HAS_KEY: ${{ secrets.ASC_KEY_P8 != '' && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.APPLE_TEAM_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm run sync
+      - name: Archive for the App Store
+        run: xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath build/App.xcarchive CURRENT_PROJECT_VERSION="$(cat BUILD)" CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Check the archive
+        run: |
+          APP=build/App.xcarchive/Products/Applications/App.app
+          test -f "$APP/public/js/pal.js"
+          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' -c 'Print CFBundleShortVersionString' -c 'Print CFBundleVersion' "$APP/Info.plist"
+          du -sh "$APP"
+      - name: Sign and upload
+        if: env.HAS_KEY == 'true'
+        env: { P8: '${{ secrets.ASC_KEY_P8 }}' }
+        run: |
+          KEY="$RUNNER_TEMP/key.p8"; printf '%s\n' "$P8" > "$KEY"; trap 'rm -f "$KEY"' EXIT
+          cat > build/export.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>signingStyle</key><string>automatic</string><key>teamID</key><string>$TEAM</string><key>manageAppVersionAndBuildNumber</key><false/></dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist build/export.plist -exportPath build/out -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"
+      - name: No key yet
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::App Store Connect 비밀값이 없어 올리지는 않았습니다. 빌드는 됩니다."
