@@ -7,7 +7,7 @@ const { chromium } = require('playwright'), path = require('path');
     const p = await b.newPage({ viewport: { width: 393, height: 852 } }), errs = [];
     p.on('pageerror', e => errs.push(e.stack)); p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.text()); });
     await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForFunction(() => layers.length > 0); await p.addScriptTag({ path: path.resolve(__dirname, 'bot.js') });
-    const r = await p.evaluate(async () => {
+    const r = await p.evaluate(async bal => { window.BAL = bal;
       FAST = true; layers.length = 0; newGame(); push(Field); loadMap('home', 4, 4, 0); await M.d.enter(); busy = false;
       const { log, sleep, idle, heal, go, buy, own, every, chests, lamp, hunt, st } = makeBot();
       try {
@@ -21,7 +21,7 @@ const { chromium } = require('playwright'), path = require('path');
         for (const q of [[20, 25], [12, 28], [9, 25], [12, 23]]) await go(...q, true); await chests(); await lamp(); await hunt(); await lamp(); st('신전'); await go(14, 8); own(); st('하르크'); await lamp(); await go(14, 1); await go(8, 9); st('엔딩');
         for (const h of G.party) for (const k in h.eq) if (h.eq[k] && !canWear(h.id, h.eq[k])) throw Error(`착용 불가 장비 ${h.id} ${h.eq[k]}`); log.push('· 장비 ' + G.party.map(h => HERO[h.id].n + ':' + Object.values(h.eq).filter(Boolean).map(i => IT[i].n).join('+')).join(' / ')); const n = Object.keys(MAPS).filter(k => { try { loadMap(k); return false; } catch (e) { log.push(k + e); return true; } }); return { ok: !!G.F.end && !n.length, log };
       } catch (e) { return { ok: false, log: [...log, 'X ' + e.message + ' @' + G.map + ' ' + P.x + ',' + P.y + ' ' + (e.stack || '').split('\n')[1]] }; }
-    });
+    }, +process.env.BAL || 0);
     if (process.env.DUMP) require('fs').writeFileSync(process.env.DUMP, JSON.stringify(await p.evaluate(() => snaps)));
     console.log(`── ${n + 1}회차 ${r.ok ? '완주' : '실패'}\n` + r.log.join('\n')); if (errs.length) console.log('오류:', [...new Set(errs)].slice(0, 5).join('\n')); if (!r.ok || errs.length) bad++; await p.close();
   }

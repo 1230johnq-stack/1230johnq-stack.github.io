@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), path = require('path');
   await Promise.all([...Array(+process.argv[2] || 2)].map(async (_, n) => {
     const p = await b.newPage({ viewport: { width: 393, height: 852 } }), errs = []; p.on('pageerror', e => errs.push(e.stack)); p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(m.text()); });
     await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForFunction(() => layers.length > 0); await p.addScriptTag({ path: path.resolve(__dirname, 'bot.js') });
-    const r = await p.evaluate(async () => {
+    const r = await p.evaluate(async bal => { window.BAL = bal;
       FAST = true; layers.length = 0; newGame(); push(Field); for (const k of 'intro start sera bardo tgate ch1 dorn golem gate k1 k2 k3 ch2 purse pio yura raid hark pgate end'.split(' ')) G.F[k] = 1;
       G.party = [['rian', 'sw5', 'ar5'], ['sera', 'st3', 'rb5'], ['dorn', 'hm2', 'ar3'], ['pio', 'bw2', 'lt5']].map(([h, w, a], i) => newHero(h, 17 - (i & 1), { w, a, c: 'belt' })); G.party[1].eq.c = 'lens'; G.gold = 2100; G.inv = { herb2: 5, dew: 4, feather: 2 }; loadMap('solmir', 12, 9, 0); busy = false;
       const { log, go, buy, own, every, chests, lamp, hunt, st, idle } = makeBot(), jump = async (m, x, y) => { loadMap(m, x, y, 0); await idle(); };
@@ -25,7 +25,7 @@ const { chromium } = require('playwright'), path = require('path');
         healAll(); G.tseed = 77; G.tf = 1; { const q = towerPlan(); loadMap('stower', ...q.mid[q.start]); } while (G.tf < 11) { const f = G.tf, q = towerPlan(); await hunt(); if (f % 5 === 0) { await go(...q.mid[q.end], true); await go(...q.mid[q.end]); } else await go(...q.mid[q.end]); if (G.tf === f) throw Error('탑 안 올라감 ' + f); buy(use); } st('탑 11층');
         for (const h of G.party) for (const k in h.eq) if (h.eq[k] && !canWear(h.id, h.eq[k])) throw Error('착용 불가 ' + h.eq[k]); const e = Object.keys(MAPS).filter(k => { try { loadMap(k); return false; } catch (e) { log.push(k + e); return true; } }); return { ok: !e.length, log };
       } catch (e) { return { ok: false, log: [...log, 'X ' + e.message + ' @' + G.map + ' ' + P.x + ',' + P.y + ' ' + (e.stack || '').split('\n').slice(1, 4)] }; }
-    });
+    }, +process.env.BAL || 0);
     if (process.env.DUMP) require('fs').writeFileSync(process.env.DUMP, JSON.stringify(await p.evaluate(() => snaps)));
     console.log(`── ${n + 1}회차 ${r.ok ? '완주' : '실패'}\n` + r.log.join('\n')); if (errs.length) console.log('오류:', [...new Set(errs)].slice(0, 5).join('\n')); if (!r.ok || errs.length) bad++; await p.close();
   })); await b.close(); process.exit(bad ? 1 : 0);

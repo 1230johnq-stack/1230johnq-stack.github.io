@@ -58,14 +58,14 @@ for (const k in IT) if (!IT[k].d) { const i = IT[k], s = []; for (const [a, b] o
 const EN = {
   slime: { n: '이슬방울', s: 'slime', lv: 1, hp: .85, atk: .85, def: .6, weak: 'fire' }, slime2: { n: '불방울', s: 'slime2', lv: 3, hp: .9, weak: 'ice', sk: [['ember', .3]] }, mush: { n: '독버섯', s: 'mush', lv: 2, hp: 1, atk: .85, mov: 2, weak: 'fire', sk: [['spore', .4]] }, wolf: { n: '들늑대', s: 'wolf', lv: 3, hp: .9, atk: 1, spd: 1.4, mov: 5, sk: [['howl', .12]] },
   bandit: { n: '도적', s: 'bandit', lv: 4, hp: 1, atk: 1 }, archer: { n: '도적 궁수', s: 'archer', lv: 4, hp: .75, atk: .85, r: [2, 4], fx: 'arrow' }, bat: { n: '동굴박쥐', s: 'bat', lv: 4, hp: .65, atk: .85, spd: 1.6, mov: 5, fly: 1, weak: 'light' },
-  bardo: { n: '두목 바르도', s: 'bardo', lv: 5, hp: 2.6, atk: 1.05, def: 1, boss: 1, scale: 1.25, sk: [['whirl', .35], ['knife', .4]] },
+  bardo: { n: '두목 바르도', s: 'bardo', lv: 5, hp: 2.2, atk: .94, def: 1, boss: 1, scale: 1.25, sk: [['whirl', .35], ['knife', .4]] },
   scorp: { n: '붉은 전갈', s: 'scorp', lv: 7, hp: 1, atk: 1, weak: 'ice', sk: [['sting', .4]] }, rock: { n: '바위정령', s: 'rock', lv: 8, hp: 1.15, atk: 1.05, def: 1.3, spd: .6, mov: 3, weak: 'ice' }, vbat: { n: '협곡박쥐', s: 'bat', lv: 7, hp: .7, atk: .9, spd: 1.5, mov: 5, fly: 1, weak: 'light' },
   crybat: { n: '수정박쥐', s: 'crybat', lv: 10, hp: .75, atk: .95, spd: 1.5, mov: 5, fly: 1, weak: 'light' }, ghost: { n: '탄광 망령', s: 'ghost', lv: 10, hp: .9, atk: .8, def: .8, mag: 1.05, fly: 1, weak: 'light', sk: [['wail', .7]] },
-  golem: { n: '수정 골렘', s: 'golem', lv: 12, hp: 6.5, atk: 1.3, def: 1.25, spd: .7, mov: 3, boss: 1, weak: 'fire', sk: [['stomp', .35], ['shard', .45]] },
+  golem: { n: '수정 골렘', s: 'golem', lv: 12, hp: 6.5, atk: 1.22, def: 1.25, spd: .7, mov: 3, boss: 1, weak: 'fire', sk: [['stomp', .35], ['shard', .45]] },
   icewolf: { n: '서리늑대', s: 'icewolf', lv: 13, hp: .95, atk: 1, spd: 1.4, mov: 5, weak: 'fire', sk: [['howl', .12]] }, spirit: { n: '눈보라 정령', s: 'spirit', lv: 13, hp: .85, atk: .7, mag: 1, fly: 1, weak: 'fire', sk: [['blizz', .55]] },
   ashman: { n: '재의 병사', s: 'ashman', lv: 15, hp: 1.1, atk: 1.02, def: 1.15, weak: 'light', sk: [['ashcut', .2]] }, ashmage: { n: '재의 사제', s: 'ashmage', lv: 15, hp: .85, atk: .7, mag: 1.05, r: [1, 1], weak: 'light', sk: [['ember', .65], ['mend', .5]] }, ashghost: { n: '재 망령', s: 'ashghost', lv: 16, hp: .85, atk: .8, mag: 1.02, fly: 1, weak: 'light', sk: [['wail', .6]] }, ashwolf: { n: '잿불늑대', s: 'ashwolf', lv: 16, hp: .95, atk: 1.02, spd: 1.35, mov: 5, weak: 'ice' },
-  hark: { n: '잿빛 기사', s: 'hark', lv: 18, hp: 5, atk: 1.18, def: 1.1, spd: 1.25, mov: 5, boss: 1, scale: 1.25, weak: 'light', sk: [['ashcut', .4], ['ashwave', .35]] },
-  belkas: { n: '대천문관 벨카스', s: 'belkas', lv: 18, hp: 4.6, atk: .85, mag: 1.2, def: .95, spd: 1.1, boss: 1, scale: 1.25, weak: 'light', sk: [['comet', .6], ['drain', .45]] },
+  hark: { n: '잿빛 기사', s: 'hark', lv: 18, hp: 6.4, atk: 1.36, def: 1.1, spd: 1.25, mov: 5, boss: 1, scale: 1.25, weak: 'light', sk: [['ashcut', .4], ['ashwave', .35]] },
+  belkas: { n: '대천문관 벨카스', s: 'belkas', lv: 18, hp: 6, atk: .95, mag: 1.42, def: .95, spd: 1.1, boss: 1, scale: 1.25, weak: 'light', sk: [['comet', .6], ['drain', .45]] },
   king: { n: '재의 왕', s: 'king', lv: 20, hp: 11, atk: 1.4, mag: 1.3, def: 1.1, spd: 1.5, mov: 3, r: [1, 2], boss: 1, weak: 'light', sk: [['night', .3], ['claw', .4], ['comet', .35]] }
 };
 // 직업별 착용: 무기는 종류(w), 갑옷과 장신구는 who(없으면 누구나)

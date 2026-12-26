@@ -17,7 +17,7 @@ class World {
   border(objs, n = 2) { for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if ((x < n || y < n || x >= this.w - n || y >= this.h - n) && !this.free[this.i(x, y)] && !this.sol[this.i(x, y)] && this.gr[this.i(x, y)] === this.base) this.obj(objs[Math.floor(this.R() * objs.length)], x, y); return this; }
   scatter(objs, p, x0 = 1, y0 = 1, w = this.w - 2, h = this.h - 2) { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { if (this.R() > p || this.at(x, y) !== this.base) continue; let ok = 1; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if (!this.in(x + a, y + b) || this.sol[this.i(x + a, y + b)] || GROUND[this.at(x + a, y + b)].solid || this.npcs.some(n => n.x === x + a && n.y === y + b) || this.warps.some(q => x + a >= q.x && x + a < q.x + q.w && y + b >= q.y && y + b < q.y + q.h)) ok = 0; if (ok) this.obj(objs[Math.floor(this.R() * objs.length)], x, y); } return this; }
   chest(id, x, y, item, n = 1) { const k = 'c_' + id; let r = null; const open = async () => { if (G.F[k]) return; G.F[k] = 1; this.rm(r); r = this.obj('chestO', x, y); item === 'gold' ? await getGold(n) : await getItem(item, n); }; r = this.obj(G.F[k] ? 'chestO' : 'chest', x, y, G.F[k] ? {} : { act: open }); return this; }
-  lamp(x, y) { return this.obj('lamp', x, y, { act: async () => { healAll(); Snd.fx('lamp'); if (!FAST) spark(x * T + 8 - cam.x, y * T - 20 - cam.y, 30, ['#ffe98a', '#fff'], { v: 50 }); (G.lamps ||= {})[M.id] = [x, y]; save('a'); await notice('별등의 온기가 온몸을 감싼다. 체력과 기력이 모두 회복되었다. (자동 저장)'); await lampTravel(); } }); }
+  lamp(x, y) { return this.obj('lamp', x, y, { act: async () => { healAll(); Snd.fx('lamp'); if (!FAST) spark(x * T + 8 - cam.x, y * T - 20 - cam.y, 30, ['#ffe98a', '#fff'], { v: 50 }); (G.lamps ||= {})[M.id] = [x, y]; save('a'); await notice('별등의 온기가 온몸을 감싼다. 체력과 기력이 모두 회복되었다. (자동 저장)'); await lampTalk(); await lampTravel(); } }); }
   mon(x, y, ids, s, e) { this.mons.push({ x, y, px: x, py: y, hx: x, hy: y, ids, s: s || EN[ids[0]].s, dir: 1, t: rnd(0, 1), ...e }); return this; }
   solid(x, y) { return !this.in(x, y) || !!this.sol[this.i(x, y)] || !!GROUND[this.at(x, y)].solid; }
   blocked(x, y) { return this.solid(x, y) || this.npcs.some(n => n.x === x && n.y === y); }
@@ -62,13 +62,14 @@ const npc = s => M.npcs.find(n => n.s === s);
 async function moveNpc(n, x, y, ms = 130) { while (n.x !== x || n.y !== y) { const dx = Math.sign(x - n.x), dy = dx ? 0 : Math.sign(y - n.y); n.dir = dx < 0 ? 1 : dx > 0 ? 2 : dy < 0 ? 3 : 0; const a = n.x, b = n.y; n.x += dx; n.y += dy; n.wk = 1; await anim(ms, p => { n.px = a + dx * p; n.py = b + dy * p; }); } n.px = n.x; n.py = n.y; n.wk = 0; }
 const emote = async (n, s = '!') => { const o = n || P; Snd.fx('alert'); o.em = { s, t: now }; await wait(550); o.em = null; };
 function step(d) {
-  P.dir = d; const x = P.x + DV[d][0], y = P.y + DV[d][1]; if (M.blocked(x, y)) return false;
+  P.dir = d; const x = P.x + DV[d][0], y = P.y + DV[d][1]; if (M.blocked(x, y)) { M.push?.(x, y, d); return false; }
   const m = M.mons.find(m => m.x === x && m.y === y); if (m && grace <= 0) { route = null; hitMon(m); return false; }
   let px = P.x, py = P.y; for (const t of trail) { const a = t.x, b = t.y; t.fx = a; t.fy = b; if (a !== px || b !== py) t.dir = dirTo(t, { x: px, y: py }); t.x = px; t.y = py; px = a; py = b; }
   P.fx = P.x; P.fy = P.y; P.x = x; P.y = y; P.t = 0; G.x = x; G.y = y; G.dir = d; return true;
 }
 const inR = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 function arrive() {
+  if (M.onStep?.(P.x, P.y)) return true;
   const t = M.trigs.find(t => inR(t, P.x, P.y) && (!t.cond || t.cond())); if (t) { run(t.run); return true; }
   const w = M.warps.find(w => inR(w, P.x, P.y)); if (w) { run(async () => { if (w.cond && !(await w.cond())) { const b = [3, 2, 1, 0][P.dir]; step(b); P.t = 1; return; } if (w.to === 'back') { const b = G.back || { map: 'solmir', x: 12, y: 9 }; await goMap(b.map, b.x, b.y, 0); } else await goMap(w.to, w.tx, w.ty, w.dir); }); return true; }
   const m = M.mons.find(m => m.x === P.x && m.y === P.y); if (m && grace <= 0) { hitMon(m); return true; }
@@ -119,13 +120,14 @@ function drawField() {
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (M.at(x, y) === 'w') { const X = x * T - cam.x, Y = y * T - cam.y, q = Math.floor(now / 380 + x * 3 + y * 5) % 8; g.fillStyle = '#5a98d4'; g.fillRect(X + q, Y + 6 + (x % 3), 5, 1); g.fillRect(X + (q * 3 + 7) % 12, Y + 12, 4, 1); if (q === 3) { g.fillStyle = '#bfe6ff'; g.fillRect(X + 9, Y + 8, 2, 1); } }
   if (M.mark && now - M.mark.t < 400) { g.strokeStyle = '#ffe08a'; g.lineWidth = 1; g.globalAlpha = 1 - (now - M.mark.t) / 400; const r = 5 + (now - M.mark.t) / 60; g.strokeRect(M.mark.x * T - cam.x + 8 - r, M.mark.y * T - cam.y + 8 - r, r * 2, r * 2); g.globalAlpha = 1; }
   const L = []; M.houses.forEach((h, i) => L.push({ y: (h.y + h.h) * T - 3, d: () => g.drawImage(M.hc[i], h.x * T - cam.x, h.y * T - cam.y) }));
-  for (const o of M.objs) { const q = OBJ[o.o], X = o.x * T + o.n * 8 - q.w / 2 - cam.x, Y = (o.y + 1) * T - q.h + (q.h > 17 && o.o !== 'rug' ? 0 : 0) - cam.y; if (X > W || X + q.w < 0 || Y > H || Y + q.h < 0) continue; L.push({ y: q.solid || o.o === 'cave' ? (o.y + 1) * T - 2 : -1, d: () => { if (o.a != null) g.globalAlpha = o.a; g.drawImage(q.c, Math.round(X), Math.round(Y)); g.globalAlpha = 1; } }); }
+  for (const o of M.objs) { const q = OBJ[o.o], X = (o.x + (o.dx || 0)) * T + o.n * 8 - q.w / 2 - cam.x, Y = (o.y + (o.dy || 0) + 1) * T - q.h + (q.h > 17 && o.o !== 'rug' ? 0 : 0) - cam.y; if (X > W || X + q.w < 0 || Y > H || Y + q.h < 0) continue; L.push({ y: q.solid || o.o === 'cave' || o.o === 'shrine' ? (o.y + 1) * T - 2 : -1, d: () => { if (o.a != null) g.globalAlpha = o.a; g.drawImage(q.c, Math.round(X), Math.round(Y)); g.globalAlpha = 1; } }); }
   const em = (o, x, y) => { if (o.em) { box(x - 8, y - 43, 16, 17); txt(o.em.s, x, y - 41, '#ffe08a', { al: 'center', f: FB }); } };
   for (const n of M.npcs) { const X = n.px * T + 8 - cam.x, Y = n.py * T + 14 - cam.y; L.push({ y: n.py * T + 14, d: () => { drawSpr(g, n.s, X, Y, n.dir, n.wk ? 1 + Math.floor(now / 140) % 2 : SPR[n.s].kind === 'mon' ? Math.floor(now / 420) % 2 : 0, { scale: n.scale || 1, alpha: n.a }); em(n, X, Y); } }); }
   for (const m of M.mons) { const X = m.px * T + 8 - cam.x, Y = m.py * T + 14 - cam.y; L.push({ y: m.py * T + 14, d: () => { drawSpr(g, m.s, X, Y, m.dir, SPR[m.s].kind === 'mon' ? Math.floor(now / 300) % 2 : m.wk ? 1 + Math.floor(now / 140) % 2 : 0, { lift: EN[m.ids[0]].fly ? 5 : 0 }); if (m.alert) txt('!', X, Y - 34, '#ff8a5a', { al: 'center', f: FB, ol: 1 }); } }); }
   const wf = e < 1 ? 1 + Math.floor(P.wk / .11) % 2 : 0; if (!P.hide) { trail.slice(0, G.party.length - 1).forEach((t, i) => { const X = (t.fx + (t.x - t.fx) * e) * T + 8, Y = (t.fy + (t.y - t.fy) * e) * T + 14; L.push({ y: Y - .5 - i * .1, d: () => drawSpr(g, G.party[i + 1].id, X - cam.x, Y - cam.y, t.dir, wf) }); }); L.push({ y: py + 14, d: () => { drawSpr(g, 'rian', px + 8 - cam.x, py + 14 - cam.y, P.dir, wf); em(P, px + 8 - cam.x, py + 14 - cam.y); } }); }
   L.sort((a, b) => a.y - b.y).forEach(o => o.d());
-  weather(); lighting(px, py);
+  for (const o of M.objs) if (o.o === 'bit' || o.o === 'page') { const a = Math.sin(now / 420 + o.x * 2 + o.y), X = o.x * T + 8 - cam.x, Y = o.y * T + 6 - cam.y, r = 1 + Math.round(a * 3); if (a > .1) { g.fillStyle = o.o === 'bit' ? '#fff6c0' : '#ffffff'; g.fillRect(X - r, Y, r * 2 + 1, 1); g.fillRect(X, Y - r, 1, r * 2 + 1); } }
+  M.over?.(); weather(); lighting(px, py);
   if (!busy) { // 말을 걸어야 이야기가 진행되는 사람과, 그 사람이 있는 집 문 위의 느낌표
     const mark = (x, y) => { const b = Math.round(Math.abs(Math.sin(now / 260)) * 3); x = Math.round(x - cam.x); y = Math.round(y - cam.y) - b; box(x - 8, y - 17, 16, 17); txt('!', x, y - 15, '#ffb04a', { al: 'center', f: FB }); };
     for (const n of M.npcs) if (mustTalk(n)) mark(n.px * T + 8, n.py * T - 12); for (const h of M.houses) if (h.o.to && mustEnter(h.o.to)) mark((h.x + (h.o.door ?? (h.w >> 1))) * T + 8, (h.y + h.h) * T - 25);
@@ -154,11 +156,11 @@ async function pickHero(title, filt = () => true) { const l = G.party.filter(fil
 async function mainMenu() {
   Snd.fx('ok'); save('a'); let sel = 0;
   for (; ;) {
-    const gl = wrap(goalText(), W - 28), under = () => { dim(); partyPanel(82, 4, W - 86); const y = H - 22 - gl.length * 14; box(4, y, W - 8, gl.length * 14 + 18); gl.forEach((s, i) => txt(s, 14, y + 9 + i * 14, '#fff3c8')); box(4, 140, 76, 38); txt(G.gold + '닢', 73, 145, '#ffe08a', { al: 'right' }); txt(hms(G.time), 73, 160, '#cfe0ff', { al: 'right' }); };
-    sel = await menu(['지도', '도구', '스킬', '장비', '상태', '설정', '처음으로'].map(t => ({ t })), { x: 4, y: 4, w: 76, under, sel }); if (sel < 0) return;
-    if (sel === 0) await mapMenu(); if (sel === 1) await itemMenu(); if (sel === 2) await skillMenu(); if (sel === 3) await equipMenu(); if (sel === 4) await statMenu(); if (sel === 5) await optMenu();
+    const gl = wrap(goalText(), W - 28), under = () => { dim(); partyPanel(82, 4, W - 86); const y = H - 22 - gl.length * 14; box(4, y, W - 8, gl.length * 14 + 18); gl.forEach((s, i) => txt(s, 14, y + 9 + i * 14, '#fff3c8')); box(4, 155, 76, 38); txt(G.gold + '닢', 73, 160, '#ffe08a', { al: 'right' }); txt(hms(G.time), 73, 175, '#cfe0ff', { al: 'right' }); };
+    sel = await menu(['지도', '도구', '스킬', '장비', '상태', '수집', '설정', '처음으로'].map(t => ({ t })), { x: 4, y: 4, w: 76, under, sel }); if (sel < 0) return;
+    if (sel === 0) await mapMenu(); if (sel === 1) await itemMenu(); if (sel === 2) await skillMenu(); if (sel === 3) await equipMenu(); if (sel === 4) await statMenu(); if (sel === 5) await collectMenu(); if (sel === 6) await optMenu();
     save('a');
-    if (sel === 6 && await menu([{ t: '처음 화면으로 가기' }, { t: '계속 플레이하기' }], { title: '지금까지의 진행은 저장되었습니다', under: dim, w: 200 }) === 0) throw new Restart();
+    if (sel === 7 && await menu([{ t: '처음 화면으로 가기' }, { t: '계속 플레이하기' }], { title: '지금까지의 진행은 저장되었습니다', under: dim, w: 216 }) === 0) throw new Restart();
   }
 }
 const infoBar = f => (i, x, y, w) => { const l = wrap(f(i), W - 32).slice(0, 2); box(4, H - 44, W - 8, 40); l.forEach((s, q) => txt(s, 14, H - 37 + q * 14)); };
