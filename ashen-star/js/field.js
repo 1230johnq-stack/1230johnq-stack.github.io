@@ -151,9 +151,9 @@ async function mainMenu() {
   Snd.fx('ok'); let sel = 0;
   for (; ;) {
     const gl = wrap(goalText(), W - 28), under = () => { dim(); partyPanel(82, 4, W - 86); const y = H - 22 - gl.length * 14; box(4, y, W - 8, gl.length * 14 + 18); gl.forEach((s, i) => txt(s, 14, y + 9 + i * 14, '#fff3c8')); box(4, 140, 76, 38); txt(G.gold + '닢', 73, 145, '#ffe08a', { al: 'right' }); txt(hms(G.time), 73, 160, '#cfe0ff', { al: 'right' }); };
-    sel = await menu(['도구', '기술', '장비', '능력', '저장', '설정', '제목'].map(t => ({ t })), { x: 4, y: 4, w: 76, under, sel }); if (sel < 0) return;
+    sel = await menu(['도구', '기술', '장비', '상태', '저장', '설정', '처음으로'].map(t => ({ t })), { x: 4, y: 4, w: 76, under, sel }); if (sel < 0) return;
     if (sel === 0) await itemMenu(); if (sel === 1) await skillMenu(); if (sel === 2) await equipMenu(); if (sel === 3) await statMenu(); if (sel === 4) await saveMenu(); if (sel === 5) await optMenu();
-    if (sel === 6 && await menu([{ t: '제목으로 돌아가기' }, { t: '계속하기' }], { title: '저장하지 않은 진행은 사라집니다', under: dim, w: 200 }) === 0) throw new Restart();
+    if (sel === 6 && await menu([{ t: '처음 화면으로 가기' }, { t: '계속 플레이하기' }], { title: '저장하지 않은 내용은 사라집니다', under: dim, w: 200 }) === 0) throw new Restart();
   }
 }
 const infoBar = f => (i, x, y, w) => { const l = wrap(f(i), W - 32).slice(0, 2); box(4, H - 44, W - 8, 40); l.forEach((s, q) => txt(s, 14, H - 37 + q * 14)); };
@@ -161,45 +161,45 @@ async function itemMenu() {
   let sel = 0; for (; ;) {
     const l = Object.keys(G.inv).sort((a, b) => 'usewack'.indexOf(IT[a].t) - 'usewack'.indexOf(IT[b].t)); if (!l.length) { await notice('가방이 비어 있다.'); return; }
     sel = await menu(l.map(k => ({ t: IT[k].n, r: '×' + G.inv[k], c: IT[k].t === 'use' ? 0 : '#cfcbe8' })), { title: '도구', w: 180, y: 8, max: Math.floor((H - 90) / 17), under: dim, sel, info: infoBar(i => IT[l[i]].d) }); if (sel < 0) return; const id = l[sel], it = IT[id];
-    if (it.t !== 'use') { await notice(it.t === 'k' ? '지금은 쓸 수 없다.' : '「장비」에서 갖출 수 있다.'); continue; } if (it.rev) { await notice('전투 중 쓰러진 동료에게 쓴다.'); continue; }
-    const h = await pickHero(it.n + ' · 누구에게?'); if (!h) continue; const s = stat(h); if ((it.hp && !it.mp && h.hp >= s.max) || (it.mp && h.mp >= s.mmax)) { await notice('쓸 필요가 없다.'); continue; } h.hp = Math.min(s.max, h.hp + (it.hp || 0)); h.mp = Math.min(s.mmax, h.mp + (it.mp || 0)); give(id, -1); Snd.fx('heal');
+    if (it.t !== 'use') { await notice(it.t === 'k' ? '여기서는 쓸 수 없다.' : '「장비」 메뉴에서 착용할 수 있다.'); continue; } if (it.rev) { await notice('전투 중에 쓰러진 동료에게만 쓸 수 있다.'); continue; }
+    const h = await pickHero(it.n + ', 누구에게 쓸까?'); if (!h) continue; const s = stat(h); if ((it.hp && !it.mp && h.hp >= s.max) || (it.mp && h.mp >= s.mmax)) { await notice('지금은 쓸 필요가 없다.'); continue; } h.hp = Math.min(s.max, h.hp + (it.hp || 0)); h.mp = Math.min(s.mmax, h.mp + (it.mp || 0)); give(id, -1); Snd.fx('heal');
   }
 }
 async function skillMenu() {
-  const h = await pickHero('누구의 기술?'); if (!h) return; for (; ;) {
+  const h = await pickHero('누구의 기술을 볼까?'); if (!h) return; for (; ;) {
     const l = HERO[h.id].sk, r = await menu(l.map(([lv, k]) => lv <= h.lv ? { t: SK[k].n, r: '기력 ' + SK[k].mp } : { t: '???', r: '레벨 ' + lv, off: 1 }), { title: `${HERO[h.id].n}  기력 ${h.mp}/${stat(h).mmax}`, w: 180, y: 20, under: dim, info: infoBar(i => l[i][0] <= h.lv ? SK[l[i][1]].d : '아직 익히지 못했다') }); if (r < 0) return; const s = SK[l[r][1]];
-    if (s.kind !== 'heal') { await notice('전투에서 쓰는 기술이다.'); continue; } if (h.mp < s.mp) { await notice('기력이 모자란다.'); continue; }
+    if (s.kind !== 'heal') { await notice('전투 중에만 쓸 수 있는 기술이다.'); continue; } if (h.mp < s.mp) { await notice('기력이 모자란다.'); continue; }
     const ts = s.area === 'all' ? G.party : [await pickHero('누구를 치유할까?')]; if (!ts[0]) continue; h.mp -= s.mp; const v = dmg(stat(h), {}, s); ts.forEach(t => { t.hp = Math.min(stat(t).max, t.hp + v); }); Snd.fx('heal');
   }
 }
 async function equipMenu() {
-  const h = await pickHero('누구의 장비?'); if (!h) return; const nm = { w: '무기', a: '갑옷', c: '장신구' }; for (; ;) {
+  const h = await pickHero('누구의 장비를 바꿀까?'); if (!h) return; const nm = { w: '무기', a: '갑옷', c: '장신구' }; for (; ;) {
     const ks = ['w', 'a', 'c'], r = await menu(ks.map(k => ({ t: nm[k], r: h.eq[k] ? IT[h.eq[k]].n : '없음' })), { title: HERO[h.id].n + '의 장비', w: 180, y: 12, under: () => { dim(); statBox(h, 88); }, info: infoBar(i => h.eq[ks[i]] ? IT[h.eq[ks[i]]].d + (IT[h.eq[ks[i]]].t === 'c' ? cd(h.eq[ks[i]]) : '') : '비어 있다') }); if (r < 0) return; const k = ks[r];
     const l = Object.keys(G.inv).filter(i => IT[i].t === k && (k !== 'w' || IT[i].w === HERO[h.id].w)); if (!l.length) { await notice('바꿀 장비가 없다.'); continue; }
-    const q = await menu([...l.map(i => ({ t: IT[i].n, r: cmp(h, k, i) })), { t: '벗기', off: !h.eq[k] || k === 'w' }], { title: nm[k], w: 200, y: 12, under: () => { dim(); statBox(h, 88); }, info: infoBar(i => l[i] ? IT[l[i]].d + cd(l[i]) : '장비를 벗는다') }); if (q < 0) continue;
+    const q = await menu([...l.map(i => ({ t: IT[i].n, r: cmp(h, k, i) })), { t: '벗기', off: !h.eq[k] || k === 'w' }], { title: nm[k], w: 212, y: 12, under: () => { dim(); statBox(h, 88); }, info: infoBar(i => l[i] ? IT[l[i]].d + cd(l[i]) : '장비를 벗는다') }); if (q < 0) continue;
     if (h.eq[k]) give(h.eq[k]); if (l[q]) { h.eq[k] = l[q]; give(l[q], -1); } else h.eq[k] = null; const s = stat(h); h.hp = Math.min(h.hp, s.max); h.mp = Math.min(h.mp, s.mmax); Snd.fx('buff');
   }
 }
 const cd = id => { const i = IT[id]; if (i.t !== 'c' || i.price) return ''; return ' (' + [['atk', '공격'], ['mag', '마력'], ['def', '방어'], ['res', '저항'], ['spd', '속도'], ['hp', '체력'], ['mov', '이동']].filter(a => i[a[0]]).map(a => a[1] + ' +' + i[a[0]]).join(' ') + ')'; };
-function cmp(h, k, id) { const a = stat(h), b = stat({ ...h, eq: { ...h.eq, [k]: id } }), o = []; for (const [q, n] of [['atk', '공'], ['mag', '마'], ['def', '방'], ['res', '저'], ['spd', '속'], ['max', '체']]) if (a[q] !== b[q]) o.push(n + (b[q] > a[q] ? '+' : '') + (b[q] - a[q])); return o.slice(0, 2).join(' ') || '같음'; }
+function cmp(h, k, id) { const a = stat(h), b = stat({ ...h, eq: { ...h.eq, [k]: id } }), o = []; for (const [q, n] of [['atk', '공격'], ['mag', '마력'], ['def', '방어'], ['res', '저항'], ['spd', '속도'], ['max', '체력']]) if (a[q] !== b[q]) o.push(n + (b[q] > a[q] ? '+' : '') + (b[q] - a[q])); return o.slice(0, 2).join(' ') || '변화 없음'; }
 function statBox(h, y) { const s = stat(h); box(4, y, W - 8, 84); g.drawImage(FACE[h.id], 10, y + 12); txt(`${HERO[h.id].n}  ${HERO[h.id].job}  Lv${h.lv}`, 74, y + 8, '#ffe08a', { f: FB }); const l = [['체력', `${h.hp}/${s.max}`], ['기력', `${h.mp}/${s.mmax}`], ['공격', s.atk], ['방어', s.def], ['마력', s.mag], ['저항', s.res], ['속도', s.spd], ['이동', s.mov]]; const c = (W - 88) / 2; l.forEach(([a, b], i) => { const X = 74 + (i % 2) * c, Y = y + 24 + (i >> 1) * 13; txt(a, X, Y, '#cfe0ff', { f: F9 }); txt(String(b), X + c - 8, Y, '#fff', { f: F9, al: 'right' }); }); }
-async function statMenu() { const h = await pickHero('누구의 능력?'); if (!h) return; await panel(() => { dim(); statBox(h, 30); box(4, 118, W - 8, 78); txt(`다음 레벨까지 ${needExp(h.lv) - h.exp}`, 14, 127); bar(14, 143, W - 28, h.exp, needExp(h.lv), '#f2c14b', 5);['w', 'a', 'c'].forEach((k, i) => txt(`${['무기', '갑옷', '장신구'][i]}  ${h.eq[k] ? IT[h.eq[k]].n : '없음'}`, 14, 151 + i * 14)); }); }
+async function statMenu() { const h = await pickHero('누구의 상태를 볼까?'); if (!h) return; await panel(() => { dim(); statBox(h, 30); box(4, 118, W - 8, 78); txt(`다음 레벨까지 ${needExp(h.lv) - h.exp}`, 14, 127); bar(14, 143, W - 28, h.exp, needExp(h.lv), '#f2c14b', 5);['w', 'a', 'c'].forEach((k, i) => txt(`${['무기', '갑옷', '장신구'][i]}  ${h.eq[k] ? IT[h.eq[k]].n : '없음'}`, 14, 151 + i * 14)); }); }
 const slotRow = s => { const d = peek(s); return { t: s === 'a' ? '자동' : s + '번', r: d ? `${mapName(d.map)} Lv${Math.max(...d.party.map(h => h.lv))} ${hms(d.time)}` : '비어 있음', d }; };
-async function saveMenu() { const r = await menu([1, 2, 3].map(slotRow), { title: '어디에 저장할까?', w: W - 20, under: dim, rh: 20 }); if (r < 0) return; if (peek(r + 1) && await menu([{ t: '덮어쓰기' }, { t: '그만두기' }], { under: dim, title: '이미 기록이 있다' }) !== 0) return; save(r + 1); Snd.fx('save'); await notice('기록했다.'); }
-async function optMenu() { let sel = 0; const pct = v => '■'.repeat(Math.round(v * 5)) + '□'.repeat(5 - Math.round(v * 5)); for (; ;) { sel = await menu([{ t: '음악', r: pct(opt.m) }, { t: '효과음', r: pct(opt.s) }, { t: '전투 속도', r: opt.spd + '배' }, { t: '자동 전투로 시작', r: opt.auto ? '켬' : '끔' }, { t: '구매 복원', r: Native.full() ? '구매함' : '' }, { t: '돌아가기' }], { title: '설정', w: 196, under: dim, sel }); if (sel < 0 || sel === 5) return; if (sel === 0) opt.m = opt.m >= .99 ? 0 : Math.round(opt.m * 5 + 1) / 5; if (sel === 1) opt.s = opt.s >= .99 ? 0 : Math.round(opt.s * 5 + 1) / 5; if (sel === 2) opt.spd = opt.spd === 1 ? 1.5 : opt.spd === 1.5 ? 2 : 1; if (sel === 3) opt.auto = opt.auto ? 0 : 1; if (sel === 4) await notice(await Native.restore() ? '구매가 확인되었습니다.' : '복원할 구매 내역이 없습니다.'); saveOpt(); Snd.fx('ok'); } }
+async function saveMenu() { const r = await menu([1, 2, 3].map(slotRow), { title: '어디에 저장할까?', w: W - 20, under: dim, rh: 20 }); if (r < 0) return; if (peek(r + 1) && await menu([{ t: '덮어쓰기' }, { t: '취소' }], { under: dim, title: '이미 저장된 기록이 있습니다' }) !== 0) return; save(r + 1); Snd.fx('save'); await notice('저장했습니다.'); }
+async function optMenu() { let sel = 0; const pct = v => '■'.repeat(Math.round(v * 5)) + '□'.repeat(5 - Math.round(v * 5)); for (; ;) { sel = await menu([{ t: '음악', r: pct(opt.m) }, { t: '효과음', r: pct(opt.s) }, { t: '전투 속도', r: opt.spd + '배' }, { t: '항상 자동 전투', r: opt.auto ? '켬' : '끔' }, { t: '유료 버전 구매 여부', r: Native.full() ? '구매 완료' : '구매 전' }, { t: '돌아가기' }], { title: '설정', w: 210, under: dim, sel }); if (sel < 0 || sel === 5) return; if (sel === 0) opt.m = opt.m >= .99 ? 0 : Math.round(opt.m * 5 + 1) / 5; if (sel === 1) opt.s = opt.s >= .99 ? 0 : Math.round(opt.s * 5 + 1) / 5; if (sel === 2) opt.spd = opt.spd === 1 ? 1.5 : opt.spd === 1.5 ? 2 : 1; if (sel === 3) opt.auto = opt.auto ? 0 : 1; if (sel === 4) { if (Native.full()) await notice('유료 버전을 구매하셨습니다. 2장과 3장을 모두 즐길 수 있습니다.'); else await paywall(); } saveOpt(); Snd.fx('ok'); } }
 
 // ── 상점·여관 ──
 async function shop(who, stock) {
   if (FAST) return; for (; ;) {
-    const m = await ask(who, '어서 와요! 무엇을 도와드릴까요?', ['사기', '팔기', '나가기']); if (m === 2) return; let sel = 0;
+    const m = await ask(who, '어서 와요! 무엇을 도와드릴까요?', ['물건 사기', '물건 팔기', '나가기']); if (m === 2) return; let sel = 0;
     for (; ;) {
       const l = m === 0 ? stock : Object.keys(G.inv).filter(k => IT[k].price && IT[k].t !== 'k'); if (!l.length) { await notice('팔 물건이 없다.'); break; }
       const pr = k => m === 0 ? IT[k].price : Math.floor(IT[k].price / 2), under = () => { dim(); box(W - 84, 4, 80, 22); txt(G.gold + '닢', W - 14, 10, '#ffe08a', { al: 'right' }); };
-      sel = await menu(l.map(k => ({ t: IT[k].n + (m && G.inv[k] > 1 ? ' ×' + G.inv[k] : ''), r: pr(k) + '닢', c: m === 0 && pr(k) > G.gold ? '#a8a4c0' : 0 })), { title: m === 0 ? '사기' : '팔기', w: 190, y: 30, max: Math.floor((H - 128) / 17), under, sel, info: i => { const k = l[i], it = IT[k]; box(4, H - 62, W - 8, 58); txt(it.d + cd(k), 14, H - 55); const who = it.t === 'use' ? [] : G.party.filter(h => it.t !== 'w' || HERO[h.id].w === it.w); if (it.t === 'use') txt(`가진 수 ${has(k)}`, 14, H - 39, '#cfe0ff'); else if (!who.length) txt('지금 쓸 수 있는 동료가 없다', 14, H - 39, '#cfe0ff'); else who.forEach((h, q) => txt(`${HERO[h.id].n} ${h.eq[it.t] === k ? '착용' : cmp(h, it.t, k)}`, 14 + (q % 2) * (W / 2 - 10), H - 40 + (q >> 1) * 13, '#cfe0ff', { f: F9 })); } });
+      sel = await menu(l.map(k => ({ t: IT[k].n + (m && G.inv[k] > 1 ? ' ×' + G.inv[k] : ''), r: pr(k) + '닢', c: m === 0 && pr(k) > G.gold ? '#a8a4c0' : 0 })), { title: m === 0 ? '무엇을 살까?' : '무엇을 팔까?', w: 190, y: 30, max: Math.floor((H - 128) / 17), under, sel, info: i => { const k = l[i], it = IT[k]; box(4, H - 62, W - 8, 58); txt(it.d + cd(k), 14, H - 55); const who = it.t === 'use' ? [] : G.party.filter(h => it.t !== 'w' || HERO[h.id].w === it.w); if (it.t === 'use') txt(`가진 수 ${has(k)}`, 14, H - 39, '#cfe0ff'); else if (!who.length) txt('착용할 수 있는 동료가 없다', 14, H - 39, '#cfe0ff'); else who.forEach((h, q) => txt(`${HERO[h.id].n} ${h.eq[it.t] === k ? '착용' : cmp(h, it.t, k)}`, 14 + (q % 2) * (W / 2 - 10), H - 40 + (q >> 1) * 13, '#cfe0ff', { f: F9 })); } });
       if (sel < 0) break; const k = l[sel];
-      if (m === 0) { if (G.gold < pr(k)) { await notice('은화가 모자란다.'); continue; } G.gold -= pr(k); give(k); Snd.fx('coin'); const w = IT[k].t !== 'use' && G.party.filter(h => (IT[k].t !== 'w' || HERO[h.id].w === IT[k].w) && h.eq[IT[k].t] !== k); if (w && w.length) { const q = await menu([...w.map(h => ({ t: HERO[h.id].n, r: cmp(h, IT[k].t, k) })), { t: '가방에 넣기' }], { title: '바로 갖출까?', w: 170, under }); if (q >= 0 && w[q]) { const h = w[q]; if (h.eq[IT[k].t]) give(h.eq[IT[k].t]); h.eq[IT[k].t] = k; give(k, -1); Snd.fx('buff'); } } }
+      if (m === 0) { if (G.gold < pr(k)) { await notice('은화가 모자란다.'); continue; } G.gold -= pr(k); give(k); Snd.fx('coin'); const w = IT[k].t !== 'use' && G.party.filter(h => (IT[k].t !== 'w' || HERO[h.id].w === IT[k].w) && h.eq[IT[k].t] !== k); if (w && w.length) { const q = await menu([...w.map(h => ({ t: HERO[h.id].n, r: cmp(h, IT[k].t, k) })), { t: '가방에 넣기' }], { title: '바로 착용할까?', w: 190, under }); if (q >= 0 && w[q]) { const h = w[q]; if (h.eq[IT[k].t]) give(h.eq[IT[k].t]); h.eq[IT[k].t] = k; give(k, -1); Snd.fx('buff'); } } }
       else { give(k, -1); G.gold += pr(k); Snd.fx('coin'); }
     }
   }
 }
-async function inn(who, price) { if (await ask(who, `하룻밤에 은화 ${price}닢이에요. 쉬어 가시겠어요?`, ['쉰다', '괜찮아요']) !== 0) return; if (G.gold < price) return say(who, '저런, 은화가 모자라네요.'); G.gold -= price; await fade(1, 500); healAll(); save('a'); Snd.fx('heal'); await wait(700); await fade(0, 500); await say(who, '푹 쉬셨나요? 조심히 다녀오세요!'); }
+async function inn(who, price) { if (await ask(who, `하룻밤에 은화 ${price}닢이에요. 쉬어 가시겠어요?`, ['쉰다', '괜찮아요']) !== 0) return; if (G.gold < price) return say(who, '저런, 은화가 모자라네요.'); G.gold -= price; await fade(1, 500); healAll(); save('a'); Snd.fx('heal'); await wait(700); await fade(0, 500); await say(who, '푹 쉬셨나요? 조심히 다녀오세요.'); }

@@ -4,8 +4,8 @@ const GAME = { title: '잿빛별 이야기', ver: '1.0.0', product: 'com.wongiok
 // kind: phys 물리 / mag 마법 / heal / buff · area: one 한 명, aoe 폭발, around 주위, all 전체 · fx: 연출
 const SK = {
   starcut: { n: '별빛 베기', mp: 3, kind: 'phys', p: 1.45, r: 1, el: 'light', fx: 'light', d: '별빛을 두른 검. 빛 속성' },
-  spin: { n: '회전 베기', mp: 6, kind: 'phys', p: 1.15, area: 'around', rad: 1, fx: 'slash', d: '주위의 적 모두를 벤다' },
-  dash: { n: '유성 찌르기', mp: 7, kind: 'phys', p: 1.7, r: 2, fx: 'slash', d: '두 칸 앞까지 찌른다' },
+  spin: { n: '회전 베기', mp: 6, kind: 'phys', p: 1.15, area: 'around', rad: 1, fx: 'slash', d: '주위의 모든 적을 벤다' },
+  dash: { n: '유성 찌르기', mp: 7, kind: 'phys', p: 1.7, r: 2, fx: 'slash', d: '두 칸 앞의 적까지 찌른다' },
   oath: { n: '별지기의 맹세', mp: 10, kind: 'buff', area: 'all', st: 'atkUp', turns: 3, fx: 'buff', d: '아군 전체 공격 강화 3턴' },
   dawn: { n: '새벽 가르기', mp: 14, kind: 'phys', p: 2.5, r: 1, el: 'light', fx: 'light', d: '어둠을 가르는 필살의 검' },
   fire: { n: '불꽃', mp: 3, kind: 'mag', p: 1, r: 3, el: 'fire', fx: 'fire', d: '작은 불꽃을 던진다' },
@@ -14,7 +14,7 @@ const SK = {
   starrain: { n: '별비', mp: 10, kind: 'mag', p: 1.2, r: 3, area: 'aoe', rad: 1, el: 'light', fx: 'stars', d: '십자 범위에 별이 쏟아진다' },
   healall: { n: '은하수', mp: 13, kind: 'heal', p: .85, area: 'all', fx: 'heal', d: '아군 전체를 회복' },
   meteor: { n: '유성우', mp: 19, kind: 'mag', p: 1.75, r: 4, area: 'aoe', rad: 2, el: 'fire', fx: 'meteor', d: '넓은 범위를 불태운다' },
-  smash: { n: '망치 강타', mp: 5, kind: 'phys', p: 1.3, r: 1, st: 'stun', ch: .45, turns: 1, fx: 'quake', d: '때때로 적을 기절시킨다' },
+  smash: { n: '망치 강타', mp: 5, kind: 'phys', p: 1.3, r: 1, st: 'stun', ch: .45, turns: 1, fx: 'quake', d: '가끔 적을 기절시킨다' },
   iron: { n: '철벽', mp: 5, kind: 'buff', area: 'all', st: 'defUp', turns: 3, fx: 'buff', d: '아군 전체 방어 강화 3턴' },
   quake: { n: '대지 울림', mp: 9, kind: 'phys', p: 1.2, area: 'around', rad: 2, fx: 'quake', d: '두 칸 안의 적을 뒤흔든다' },
   forge: { n: '용광로', mp: 13, kind: 'phys', p: 2.3, r: 1, el: 'fire', fx: 'fire', d: '달아오른 망치의 일격' },

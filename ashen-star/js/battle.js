@@ -63,7 +63,7 @@ async function battle(ids, kind = 'grass', o = {}) {
   ids.forEach((id, i) => B.u.push(foe(id, ...ep[i])));
   const cnt = {}; for (const u of B.u) if (u.side && ids.filter(i => i === u.id).length > 1) { cnt[u.id] = (cnt[u.id] || 0) + 1; u.n += ' ' + 'ABCDE'[cnt[u.id] - 1]; }
   for (const u of B.u) u.px = u.x, u.py = u.y;
-  const L = push({ draw: drawBattle, key(k) { if ((k === 'b' || k === 'a') && B.auto) { B.auto = false; toast('자동 전투를 멈춥니다'); } }, tap() { if (B.auto) this.key('a'); } });
+  const L = push({ draw: drawBattle, key(k) { if ((k === 'b' || k === 'a') && B.auto) { B.auto = false; toast('자동 전투를 멈췄습니다'); } }, tap() { if (B.auto) this.key('a'); } });
   await fade(0, 220);
   if (o.intro) await o.intro();
   let end = null;
@@ -88,7 +88,7 @@ async function battle(ids, kind = 'grass', o = {}) {
   if (end === 'win') await reward(ids);
   if (end === 'lose') {
     Snd.play(''); Snd.fx('lose'); await wait(500); await fade(1, 500); drop(L); B = null; if (FAST) return 'lose';
-    const r = await menu([{ t: '이 전투를 다시' }, { t: '물러나서 준비하기' }, { t: '제목 화면으로' }], { noCancel: true, under() { g.fillStyle = '#0a0612'; g.fillRect(0, 0, W, H); txt('별빛이 꺼졌다…', W / 2, H / 2 - 60, '#e8a0a0', { al: 'center', f: FB }); } });
+    const r = await menu([{ t: '다시 싸우기' }, { t: '물러나서 준비하기' }, { t: '처음 화면으로' }], { noCancel: true, under() { g.fillStyle = '#0a0612'; g.fillRect(0, 0, W, H); txt('별빛이 꺼졌다…', W / 2, H / 2 - 60, '#e8a0a0', { al: 'center', f: FB }); } });
     if (r === 0) { G = JSON.parse(snap); if (o.boss) healAll(); fadeA = 1; return battle(ids, kind, { ...o, prev: prevMusic }); }
     const e = new Restart(); e.back = r === 1; throw e;
   }
@@ -205,7 +205,7 @@ function pickCell(u, o) {
 }
 async function target(u, s) {
   const cs = centers(u, s), k = new Set(cs.map(c => c.x + c.y * BW)), self = s.area === 'all' || s.area === 'around';
-  const good = cs.filter(c => targets(u, s, c).length); if (!good.length) { Snd.fx('no'); toast('닿는 상대가 없습니다', 1100); return null; }
+  const good = cs.filter(c => targets(u, s, c).length); if (!good.length) { Snd.fx('no'); toast('사거리 안에 대상이 없습니다', 1100); return null; }
   const score = c => targets(u, s, c).reduce((a, t) => a + (s.kind === 'heal' ? 1 - t.hp / t.max : 1 + 1 / t.hp), 0); good.sort((a, b) => score(b) - score(a));
   return pickCell(u, { range: self ? null : k, col: s.kind === 'heal' || s.kind === 'buff' ? '#6af09a' : '#ff6a5a', list: self ? null : good, snap: !s.area, s, u, confirm: 1, start: { ...good[0] }, ok: c => (self || k.has(c.x + c.y * BW)) && targets(u, s, self ? u : c).length > 0 });
 }
@@ -216,7 +216,7 @@ async function playerTurn(u) {
     if (!moved) {
       const R = reach(u), k = new Set([...R.values()].filter(c => !c.no).map(c => c.x + c.y * BW)); B.msg = '이동할 칸이나 적을 고르세요';
       const bs = BASIC(u), c = await pickCell(u, { range: k, col: '#6ab0ff', ok: c => k.has(c.x + c.y * BW) || (at(c.x, c.y)?.side === 1 && [...R.values()].some(q => !q.no && dist(q, c) <= bs.r && dist(q, c) >= bs.rmin)) }); B.msg = '';
-      if (!c) { const r = await menu([{ t: '자동 전투' }, { t: '차례 넘기기' }, { t: '도망치기', off: B.boss }, { t: '돌아가기' }], { title: '전투' }); if (r === 0) { B.auto = true; toast('자동 전투 (누르면 멈춤)'); return aiTurn(u); } if (r === 1) { u.st.guard = 1; return; } if (r === 2) { if (Math.random() < .65) { await notice('무사히 도망쳤다!'); return 'run'; } pop(u, '실패!', '#ff8a7a'); await wait(600); return; } continue; }
+      if (!c) { const r = await menu([{ t: '자동 전투' }, { t: '차례 넘기기' }, { t: '도망치기', off: B.boss }, { t: '돌아가기' }], { title: '전투' }); if (r === 0) { B.auto = true; toast('자동 전투 중 (누르면 멈춤)'); return aiTurn(u); } if (r === 1) { u.st.guard = 1; return; } if (r === 2) { if (Math.random() < .65) { await notice('무사히 도망쳤다!'); return 'run'; } pop(u, '실패!', '#ff8a7a'); await wait(600); return; } continue; }
       const t = at(c.x, c.y); if (t && t.side) { const q = [...R.values()].filter(q => !q.no && dist(q, t) <= bs.r && dist(q, t) >= bs.rmin).sort((a, b) => facing(b, t) - facing(a, t) || a.d - b.d)[0]; await walk(u, q); u.dir = dirTo(u, t); moved = true; const z = await pickCell(u, { range: new Set([t.x + t.y * BW]), col: '#ff6a5a', s: bs, u, start: { x: t.x, y: t.y }, ok: c => c.x === t.x && c.y === t.y }); if (z) { await act(u, bs, z); return; } }
       else { await walk(u, R.get(c.x + c.y * BW)); moved = true; }
     }
@@ -224,7 +224,7 @@ async function playerTurn(u) {
     if (r === -1) { if (u.x === home.x && u.y === home.y) { moved = false; continue; } u.x = u.px = home.x; u.y = u.py = home.y; u.dir = home.dir; moved = false; continue; }
     if (r === 0) { const s = BASIC(u), c = await target(u, s); if (c) { await act(u, s, c); return; } }
     if (r === 1) { const q = await menu(sk.map(k => ({ t: SK[k].n, r: '기력 ' + SK[k].mp, off: SK[k].mp > u.mp })), { title: '기술', w: 150, info: i => { box(4, H - 32, W - 8, 28); txt(SK[sk[i]].d, 14, H - 25, '#fdf6e3'); } }); if (q >= 0) { const s = SK[sk[q]], c = await target(u, s); if (c) { await act(u, s, c); return; } } }
-    if (r === 2) { const l = Object.keys(G.inv).filter(k => IT[k].t === 'use'); if (!l.length) { toast('쓸 도구가 없습니다'); continue; } const q = await menu(l.map(k => ({ t: IT[k].n, r: '×' + G.inv[k] })), { title: '도구', w: 150, info: i => { box(4, H - 32, W - 8, 28); txt(IT[l[i]].d, 14, H - 25); } }); if (q >= 0) { const it = IT[l[q]], ts = B.u.filter(x => !x.side && (it.rev ? x.hp <= 0 : x.hp > 0)); if (!ts.length) { toast('쓰러진 동료가 없습니다'); continue; } const w = await menu(ts.map(t => ({ t: t.n, r: `${t.hp}/${t.max}` })), { title: '누구에게?', w: 150 }); if (w >= 0) { await useItem(u, l[q], ts[w]); return; } } }
+    if (r === 2) { const l = Object.keys(G.inv).filter(k => IT[k].t === 'use'); if (!l.length) { toast('쓸 도구가 없습니다'); continue; } const q = await menu(l.map(k => ({ t: IT[k].n, r: '×' + G.inv[k] })), { title: '도구', w: 150, info: i => { box(4, H - 32, W - 8, 28); txt(IT[l[i]].d, 14, H - 25); } }); if (q >= 0) { const it = IT[l[q]], ts = B.u.filter(x => !x.side && (it.rev ? x.hp <= 0 : x.hp > 0)); if (!ts.length) { toast('쓰러진 동료가 없습니다'); continue; } const w = await menu(ts.map(t => ({ t: t.n, r: `${t.hp}/${t.max}` })), { title: '누구에게 쓸까?', w: 150 }); if (w >= 0) { await useItem(u, l[q], ts[w]); return; } } }
     if (r === 3) { u.st.guard = 1; pop(u, '방어', '#8ac8ff'); await wait(300); return; }
   }
 }

@@ -13,7 +13,7 @@
 2. Xcode의 Signing & Capabilities에서 팀을 고르고 In-App Purchase를 추가한다. 번들 ID는 `com.wongiok.ashenstar`.
 3. App Store Connect에서 앱을 만들고, **비소모성** 앱 내 구입 `com.wongiok.ashenstar.full` 을 등록한다. 가격은 게임이 스토어에서 읽어 온다. 유료 앱 계약, 세금, 은행 정보가 완료되어 있어야 팔린다.
 4. 개인정보 처리방침 주소: main에 합치면 `/ashen-star/privacy/`. 앱 개인정보 항목은 「데이터를 수집하지 않음」.
-5. Product → Archive로 올리고 TestFlight에서 구매와 복원을 시험한 뒤 심사를 낸다. 첫 앱 내 구입은 앱 버전과 함께 제출한다.
+5. Product → Archive로 올리고 TestFlight에서 구매와 「이전 구매 내역 불러오기」를 시험한 뒤 심사를 낸다. 첫 앱 내 구입은 앱 버전과 함께 제출한다.
 
 웹에서는 결제 없이 2장이 열린다(시험용). 공개 웹판을 둘 때는 `js/state.js` 의 `Native.buy` 를 앱 안내로 바꾼다.
 
