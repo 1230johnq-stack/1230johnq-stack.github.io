@@ -3,7 +3,7 @@
 전통 도트 롤플레잉 게임. 세계관, 그림, 음악은 모두 이 저장소의 코드로 만든 창작물이다.
 
 - `index.html`, `js/`: 게임 본체 (외부 라이브러리 없음)
-- `js/story.js` 지도와 대사 · `js/data.js` 능력치, 기술, 장비 · `js/battle.js` 전투 · `js/gfx.js` 그림 · `js/audio.js` 음악
+- `js/story.js` 지도와 대사 · `js/data.js` 능력치, 스킬, 장비 · `js/battle.js` 전투 · `js/gfx.js` 그림 · `js/audio.js` 음악
 - `app/`: iOS 앱 (Capacitor)
 - `test/playthrough.js`: 봇이 처음부터 엔딩까지 완주 · `test/scenes.js`: 모든 장면을 화면에서 재생
 

@@ -151,7 +151,7 @@ async function mainMenu() {
   Snd.fx('ok'); let sel = 0;
   for (; ;) {
     const gl = wrap(goalText(), W - 28), under = () => { dim(); partyPanel(82, 4, W - 86); const y = H - 22 - gl.length * 14; box(4, y, W - 8, gl.length * 14 + 18); gl.forEach((s, i) => txt(s, 14, y + 9 + i * 14, '#fff3c8')); box(4, 140, 76, 38); txt(G.gold + '닢', 73, 145, '#ffe08a', { al: 'right' }); txt(hms(G.time), 73, 160, '#cfe0ff', { al: 'right' }); };
-    sel = await menu(['도구', '기술', '장비', '상태', '저장', '설정', '처음으로'].map(t => ({ t })), { x: 4, y: 4, w: 76, under, sel }); if (sel < 0) return;
+    sel = await menu(['도구', '스킬', '장비', '상태', '저장', '설정', '처음으로'].map(t => ({ t })), { x: 4, y: 4, w: 76, under, sel }); if (sel < 0) return;
     if (sel === 0) await itemMenu(); if (sel === 1) await skillMenu(); if (sel === 2) await equipMenu(); if (sel === 3) await statMenu(); if (sel === 4) await saveMenu(); if (sel === 5) await optMenu();
     if (sel === 6 && await menu([{ t: '처음 화면으로 가기' }, { t: '계속 플레이하기' }], { title: '저장하지 않은 내용은 사라집니다', under: dim, w: 200 }) === 0) throw new Restart();
   }
@@ -166,9 +166,9 @@ async function itemMenu() {
   }
 }
 async function skillMenu() {
-  const h = await pickHero('누구의 기술을 볼까?'); if (!h) return; for (; ;) {
+  const h = await pickHero('누구의 스킬을 볼까?'); if (!h) return; for (; ;) {
     const l = HERO[h.id].sk, r = await menu(l.map(([lv, k]) => lv <= h.lv ? { t: SK[k].n, r: '기력 ' + SK[k].mp } : { t: '???', r: '레벨 ' + lv, off: 1 }), { title: `${HERO[h.id].n}  기력 ${h.mp}/${stat(h).mmax}`, w: 180, y: 20, under: dim, info: infoBar(i => l[i][0] <= h.lv ? SK[l[i][1]].d : '아직 익히지 못했다') }); if (r < 0) return; const s = SK[l[r][1]];
-    if (s.kind !== 'heal') { await notice('전투 중에만 쓸 수 있는 기술이다.'); continue; } if (h.mp < s.mp) { await notice('기력이 모자란다.'); continue; }
+    if (s.kind !== 'heal') { await notice('전투 중에만 쓸 수 있는 스킬이다.'); continue; } if (h.mp < s.mp) { await notice('기력이 모자란다.'); continue; }
     const ts = s.area === 'all' ? G.party : [await pickHero('누구를 치유할까?')]; if (!ts[0]) continue; h.mp -= s.mp; const v = dmg(stat(h), {}, s); ts.forEach(t => { t.hp = Math.min(stat(t).max, t.hp + v); }); Snd.fx('heal');
   }
 }

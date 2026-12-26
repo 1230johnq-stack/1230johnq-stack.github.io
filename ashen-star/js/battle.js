@@ -30,7 +30,7 @@ function dmg(a, t, s, from) {
   if (a.st.atkUp) v *= 1.3; if (t.st.defUp) v *= .7; if (t.st.guard) v *= .55; if (s.el && t.weak === s.el) v *= 1.4;
   return Math.max(1, Math.round(v)) * (s.hits || 1);
 }
-// 기술 중심칸 c에서 맞는 대상
+// 스킬 중심칸 c에서 맞는 대상
 function targets(u, s, c, from = u) {
   const side = s.kind === 'heal' || s.kind === 'buff' ? u.side : 1 - u.side, l = alive(side);
   if (s.area === 'all') return l; if (s.area === 'around') return l.filter(t => dist(t === u ? from : t, from) <= s.rad && t !== u);
@@ -106,7 +106,7 @@ async function reward(ids) {
   Snd.play(''); Snd.fx('win'); await wait(500);
   const l = [`경험치 ${xp}   은화 ${gold}닢`, ...Object.entries(drops).map(([k, n]) => `「${IT[k].n}」 ${n}개`)];
   await panel(() => { const h = l.length * 16 + 36, y = H / 2 - h / 2; box(24, y, W - 48, h); txt('승리!', W / 2, y + 9, '#ffe08a', { f: FB, al: 'center' }); l.forEach((s, i) => txt(s, W / 2, y + 27 + i * 16, '#fdf6e3', { al: 'center' })); });
-  for (const [h, sk] of ups) { Snd.fx('level'); const s = stat(h); await panel(() => { const y = H / 2 - 52 - sk.length * 8, hh = 92 + sk.length * 16; box(20, y, W - 40, hh); g.drawImage(FACE[h.id], 26, y + 10); txt(`${HERO[h.id].n} 레벨 ${h.lv}`, 90, y + 12, '#ffe08a', { f: FB }); txt(`체력 ${s.max}  기력 ${s.mmax}`, 90, y + 30); txt(`공격 ${s.atk}  방어 ${s.def}`, 90, y + 45); txt(`마력 ${s.mag}  속도 ${s.spd}`, 90, y + 60); sk.forEach((k, i) => txt(`새 기술 「${SK[k].n}」`, W / 2, y + 78 + i * 16, '#a8f0c0', { al: 'center' })); }); }
+  for (const [h, sk] of ups) { Snd.fx('level'); const s = stat(h); await panel(() => { const y = H / 2 - 52 - sk.length * 8, hh = 92 + sk.length * 16; box(20, y, W - 40, hh); g.drawImage(FACE[h.id], 26, y + 10); txt(`${HERO[h.id].n} 레벨 ${h.lv}`, 90, y + 12, '#ffe08a', { f: FB }); txt(`체력 ${s.max}  기력 ${s.mmax}`, 90, y + 30); txt(`공격 ${s.atk}  방어 ${s.def}`, 90, y + 45); txt(`마력 ${s.mag}  속도 ${s.spd}`, 90, y + 60); sk.forEach((k, i) => txt(`새 스킬 「${SK[k].n}」`, W / 2, y + 78 + i * 16, '#a8f0c0', { al: 'center' })); }); }
 }
 
 // ── 행동 ──
@@ -220,10 +220,10 @@ async function playerTurn(u) {
       const t = at(c.x, c.y); if (t && t.side) { const q = [...R.values()].filter(q => !q.no && dist(q, t) <= bs.r && dist(q, t) >= bs.rmin).sort((a, b) => facing(b, t) - facing(a, t) || a.d - b.d)[0]; await walk(u, q); u.dir = dirTo(u, t); moved = true; const z = await pickCell(u, { range: new Set([t.x + t.y * BW]), col: '#ff6a5a', s: bs, u, start: { x: t.x, y: t.y }, ok: c => c.x === t.x && c.y === t.y }); if (z) { await act(u, bs, z); return; } }
       else { await walk(u, R.get(c.x + c.y * BW)); moved = true; }
     }
-    const [sx, sy] = scr(u.x, u.y), sk = skillsOf(u.h), r = await menu([{ t: '공격' }, { t: '기술' }, { t: '도구' }, { t: '방어' }], { x: sx > W / 2 ? sx - 92 : sx + 16, y: sy - 50, w: 72 });
+    const [sx, sy] = scr(u.x, u.y), sk = skillsOf(u.h), r = await menu([{ t: '공격' }, { t: '스킬' }, { t: '도구' }, { t: '방어' }], { x: sx > W / 2 ? sx - 92 : sx + 16, y: sy - 50, w: 72 });
     if (r === -1) { if (u.x === home.x && u.y === home.y) { moved = false; continue; } u.x = u.px = home.x; u.y = u.py = home.y; u.dir = home.dir; moved = false; continue; }
     if (r === 0) { const s = BASIC(u), c = await target(u, s); if (c) { await act(u, s, c); return; } }
-    if (r === 1) { const q = await menu(sk.map(k => ({ t: SK[k].n, r: '기력 ' + SK[k].mp, off: SK[k].mp > u.mp })), { title: '기술', w: 150, info: i => { box(4, H - 32, W - 8, 28); txt(SK[sk[i]].d, 14, H - 25, '#fdf6e3'); } }); if (q >= 0) { const s = SK[sk[q]], c = await target(u, s); if (c) { await act(u, s, c); return; } } }
+    if (r === 1) { const q = await menu(sk.map(k => ({ t: SK[k].n, r: '기력 ' + SK[k].mp, off: SK[k].mp > u.mp })), { title: '스킬', w: 150, info: i => { box(4, H - 32, W - 8, 28); txt(SK[sk[i]].d, 14, H - 25, '#fdf6e3'); } }); if (q >= 0) { const s = SK[sk[q]], c = await target(u, s); if (c) { await act(u, s, c); return; } } }
     if (r === 2) { const l = Object.keys(G.inv).filter(k => IT[k].t === 'use'); if (!l.length) { toast('쓸 도구가 없습니다'); continue; } const q = await menu(l.map(k => ({ t: IT[k].n, r: '×' + G.inv[k] })), { title: '도구', w: 150, info: i => { box(4, H - 32, W - 8, 28); txt(IT[l[i]].d, 14, H - 25); } }); if (q >= 0) { const it = IT[l[q]], ts = B.u.filter(x => !x.side && (it.rev ? x.hp <= 0 : x.hp > 0)); if (!ts.length) { toast('쓰러진 동료가 없습니다'); continue; } const w = await menu(ts.map(t => ({ t: t.n, r: `${t.hp}/${t.max}` })), { title: '누구에게 쓸까?', w: 150 }); if (w >= 0) { await useItem(u, l[q], ts[w]); return; } } }
     if (r === 3) { u.st.guard = 1; pop(u, '방어', '#8ac8ff'); await wait(300); return; }
   }
