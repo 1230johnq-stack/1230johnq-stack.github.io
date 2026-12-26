@@ -22,8 +22,8 @@ async function toTitle() {
   const under = () => { drawSky(6); logo(H * .36); txt(`v${GAME.ver}`, W - 6, H - 13, '#8f8ad0', { f: F9, al: 'right' }); };
   for (; ;) {
     const ss = ['a', 1, 2, 3].map(slotRow), any = ss.some(s => s.d), r = await menu([{ t: '이어하기', off: !any }, { t: '새 이야기' }, { t: '설정' }], { y: H * .52, w: 100, sel: any ? 0 : 1, under, noCancel: true });
-    if (r === 0) { const q = await menu(ss.map(s => ({ ...s, off: !s.d })), { title: '이어하기', w: W - 20, under, rh: 20 }); if (q < 0) continue; G = JSON.parse(JSON.stringify(ss[q].d)); layers.length = 0; push(Field); fadeA = 1; loadMap(G.map, G.x, G.y, G.dir); await fade(0, 400); if (G.map === 'home' && !F('intro')) await M.d.enter(); return; }
-    if (r === 1) { newGame(); layers.length = 0; await fade(1, 300); fadeA = 0; await prologue(); fadeA = 1; push(Field); loadMap('home', 4, 4, 0); await fade(0, 500); await M.d.enter(); return; }
+    if (r === 0) { const q = ss.slice(1).every(s => !s.d) ? 0 : await menu(ss.map(s => ({ ...s, off: !s.d })), { title: '이어하기', w: W - 20, under, rh: 20 }); if (q < 0) continue; G = JSON.parse(JSON.stringify(ss[q].d)); layers.length = 0; push(Field); fadeA = 1; loadMap(G.map, G.x, G.y, G.dir); await fade(0, 400); if (G.map === 'home' && !F('intro')) await M.d.enter(); return; }
+    if (r === 1) { if (ss[0].d && await menu([{ t: '취소' }, { t: '처음부터 새로 시작' }], { title: '최근 기록이 새 이야기로 바뀝니다', under, w: 200 }) !== 1) continue; newGame(); layers.length = 0; await fade(1, 300); fadeA = 0; await prologue(); fadeA = 1; push(Field); loadMap('home', 4, 4, 0); await fade(0, 500); await M.d.enter(); return; }
     if (r === 2) await optMenu();
   }
 }
@@ -40,6 +40,10 @@ for (const b of document.querySelectorAll('[data-k]')) { const k = b.dataset.k; 
   pad.addEventListener('pointerdown', e => { e.preventDefault(); pad.setPointerCapture(e.pointerId); set(at_(e)); }); pad.addEventListener('pointermove', e => { if (cur) set(at_(e)); }); for (const v of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(v, () => set(null));
 }
 document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+// 앱을 벗어날 때 자동 저장. 대화나 전투 도중이면 직전 자동 저장을 그대로 둔다.
+const leave = () => { if (layers[0] === Field && top_() === Field && !busy && !B && M) save('a'); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); }); addEventListener('pagehide', leave);
 
 // ── 주 반복 ──
 let last = 0;

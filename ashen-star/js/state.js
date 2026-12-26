@@ -27,7 +27,7 @@ async function notice(s, face) {
 async function getItem(id, n = 1) { give(id, n); Snd.fx('chest'); await notice(`「${IT[id].n}」${n > 1 ? ' ' + n + '개' : ''}${n > 1 ? '를' : (j(IT[id].n, '을', '를').slice(-1))} 얻었다!`); }
 async function getGold(n) { G.gold += n; Snd.fx('coin'); await notice(`은화 ${n}닢을 얻었다!`); }
 
-// ── 저장 ── slot: 'a'(자동), 1~3
+// ── 저장 ── 'a': 자동 저장. 1~3: 직접 저장이 있던 때의 기록으로, 불러오기만 한다.
 const mem = {};
 const store = { get(k) { try { return localStorage.getItem(k) ?? mem[k] ?? null; } catch { return mem[k] ?? null; } }, set(k, v) { mem[k] = v; try { localStorage.setItem(k, v); } catch { } Native.mirror(k, v); } };
 const SK_ = s => 'ashenstar.save.' + s;

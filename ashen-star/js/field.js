@@ -47,7 +47,7 @@ function renderGround(m) {
 // ── 지도 이동 ──
 let cam = { x: 0, y: 0 }, banner = null;
 function loadMap(id, x, y, dir) {
-  fixGear(); const d = MAPS[id]; G.map = id; M = new World(id, ...d.size); M.id = id; M.d = d; d.build(M);
+  fixGear(); const d = MAPS[id]; G.map = id; (G.vis ||= {})[id] = 1; M = new World(id, ...d.size); M.id = id; M.d = d; d.build(M);
   if (x == null) { x = M.w >> 1; y = M.h - 2; }
   if (M.blocked(x, y)) { let q = null; for (let b = 0; b < M.h; b++) for (let a = 0; a < M.w; a++) if (!M.blocked(a, b) && (!q || dist(q, { x, y }) > dist({ x: a, y: b }, { x, y }))) q = { x: a, y: b }; x = q.x; y = q.y; } // 지도가 바뀐 옛 저장 기록이 벽 속에서 시작하지 않게
   P = { x, y, dir: dir ?? 0, t: 1, fx: x, fy: y, wk: 0 }; G.x = x; G.y = y; G.dir = P.dir; for (const m of M.mons) if (M.blocked(m.x, m.y)) { let best = null; for (let b = 0; b < M.h; b++) for (let a = 0; a < M.w; a++) if (!M.blocked(a, b)) { const q = dist(m, { x: a, y: b }); if (!best || q < best.q) best = { a, b, q }; } m.x = m.px = m.hx = best.a; m.y = m.py = m.hy = best.b; }
@@ -87,7 +87,7 @@ function findPath(tx, ty, near) {
 const Field = {
   key(k) { if (busy) return; if (k === 'a') { route = null; if (P.t >= 1) interact(); } else if (k === 'menu' || k === 'b') run(mainMenu); },
   tap(sx, sy) {
-    if (busy) return; if (sx > W - 34 && sy < 24) return run(mainMenu);
+    if (busy) return; if (sx > W - 34 && sy < 24) return run(mainMenu); if (sx > W - 66 && sy < 24) return run(mapMenu);
     const x = Math.floor((sx + cam.x) / T), y = Math.floor((sy + cam.y) / T), sol = n => M.in(n[0], n[1]) && M.blocked(n[0], n[1]);
     let c = [x, y]; for (const n of [[x, y], [x, y + 1]]) if (M.npcs.some(q => q.x === n[0] && q.y === n[1]) || M.acts[M.i(...n)]) { c = n; break; }
     if (!M.in(...c)) return; const near = sol(c); let r = findPath(...c, near); if (!r && near) for (let d = 2; d < 4 && !r; d++) if (M.objs.some(o => o.o === 'counter' && o.x === c[0] && o.y === c[1] + 1)) r = findPath(c[0], c[1] + 1, true), c = [c[0], c[1] + 1];
@@ -126,8 +126,8 @@ function drawField() {
   const wf = e < 1 ? 1 + Math.floor(P.wk / .11) % 2 : 0; if (!P.hide) { trail.slice(0, G.party.length - 1).forEach((t, i) => { const X = (t.fx + (t.x - t.fx) * e) * T + 8, Y = (t.fy + (t.y - t.fy) * e) * T + 14; L.push({ y: Y - .5 - i * .1, d: () => drawSpr(g, G.party[i + 1].id, X - cam.x, Y - cam.y, t.dir, wf) }); }); L.push({ y: py + 14, d: () => { drawSpr(g, 'rian', px + 8 - cam.x, py + 14 - cam.y, P.dir, wf); em(P, px + 8 - cam.x, py + 14 - cam.y); } }); }
   L.sort((a, b) => a.y - b.y).forEach(o => o.d());
   weather(); lighting(px, py);
-  if (banner && now - banner.t < 2400) { const a = (now - banner.t) / 2400, s = a < .12 ? a / .12 : a > .85 ? (1 - a) / .15 : 1, w = tw(banner.s, FB) + 34; g.globalAlpha = s; box(W / 2 - w / 2, 10, w, 22); txt(banner.s, W / 2, 15, '#ffe08a', { f: FB, al: 'center' }); g.globalAlpha = 1; }
-  if (!busy) { g.globalAlpha = .85; box(W - 30, 3, 27, 18); for (let i = 0; i < 3; i++) { g.fillStyle = '#ffe08a'; g.fillRect(W - 22, 8 + i * 3, 11, 1); } g.globalAlpha = 1; }
+  if (banner && now - banner.t < 2400) { const a = (now - banner.t) / 2400, s = a < .12 ? a / .12 : a > .85 ? (1 - a) / .15 : 1, w = tw(banner.s, FB) + 34; g.globalAlpha = s; box(W / 2 - w / 2, 25, w, 22); txt(banner.s, W / 2, 30, '#ffe08a', { f: FB, al: 'center' }); g.globalAlpha = 1; }
+  if (!busy) { g.globalAlpha = .85; box(W - 30, 3, 27, 18); for (let i = 0; i < 3; i++) { g.fillStyle = '#ffe08a'; g.fillRect(W - 22, 8 + i * 3, 11, 1); } box(W - 60, 3, 27, 18); g.fillStyle = '#ffe08a'; g.fillRect(W - 53, 8, 4, 8); g.fillRect(W - 49, 9, 5, 8); g.fillRect(W - 44, 8, 4, 8); g.fillStyle = '#8a5a2a'; g.fillRect(W - 49, 9, 1, 8); g.fillRect(W - 44, 8, 1, 8); g.fillStyle = '#c23b46'; g.fillRect(W - 47, 12, 2, 2); g.globalAlpha = 1; }
 }
 function weather() {
   const w = M.d.fx; if (!w) return; const n = { snow: 46, ash: 34, fly: 14, leaf: 9, dust: 16 }[w], t = now / 1000;
@@ -148,12 +148,13 @@ function partyPanel(x, y, w, sel) {
 const dim = () => { g.fillStyle = 'rgba(10,6,18,.72)'; g.fillRect(0, 0, W, H); };
 async function pickHero(title, filt = () => true) { const l = G.party.filter(filt); if (!l.length) return null; if (l.length === 1 && G.party.length === 1) return l[0]; const r = await menu(l.map(h => { const s = stat(h); return { t: HERO[h.id].n, r: `${h.hp}/${s.max}  ${h.mp}/${s.mmax}` }; }), { title, w: 176, under: dim }); return r < 0 ? null : l[r]; }
 async function mainMenu() {
-  Snd.fx('ok'); let sel = 0;
+  Snd.fx('ok'); save('a'); let sel = 0;
   for (; ;) {
     const gl = wrap(goalText(), W - 28), under = () => { dim(); partyPanel(82, 4, W - 86); const y = H - 22 - gl.length * 14; box(4, y, W - 8, gl.length * 14 + 18); gl.forEach((s, i) => txt(s, 14, y + 9 + i * 14, '#fff3c8')); box(4, 140, 76, 38); txt(G.gold + '닢', 73, 145, '#ffe08a', { al: 'right' }); txt(hms(G.time), 73, 160, '#cfe0ff', { al: 'right' }); };
-    sel = await menu(['도구', '스킬', '장비', '상태', '저장', '설정', '처음으로'].map(t => ({ t })), { x: 4, y: 4, w: 76, under, sel }); if (sel < 0) return;
-    if (sel === 0) await itemMenu(); if (sel === 1) await skillMenu(); if (sel === 2) await equipMenu(); if (sel === 3) await statMenu(); if (sel === 4) await saveMenu(); if (sel === 5) await optMenu();
-    if (sel === 6 && await menu([{ t: '처음 화면으로 가기' }, { t: '계속 플레이하기' }], { title: '저장하지 않은 내용은 사라집니다', under: dim, w: 200 }) === 0) throw new Restart();
+    sel = await menu(['지도', '도구', '스킬', '장비', '상태', '설정', '처음으로'].map(t => ({ t })), { x: 4, y: 4, w: 76, under, sel }); if (sel < 0) return;
+    if (sel === 0) await mapMenu(); if (sel === 1) await itemMenu(); if (sel === 2) await skillMenu(); if (sel === 3) await equipMenu(); if (sel === 4) await statMenu(); if (sel === 5) await optMenu();
+    save('a');
+    if (sel === 6 && await menu([{ t: '처음 화면으로 가기' }, { t: '계속 플레이하기' }], { title: '지금까지의 진행은 저장되었습니다', under: dim, w: 200 }) === 0) throw new Restart();
   }
 }
 const infoBar = f => (i, x, y, w) => { const l = wrap(f(i), W - 32).slice(0, 2); box(4, H - 44, W - 8, 40); l.forEach((s, q) => txt(s, 14, H - 37 + q * 14)); };
@@ -184,8 +185,7 @@ const cd = id => { const i = IT[id]; if (i.t !== 'c' || i.price) return ''; retu
 function cmp(h, k, id) { const a = stat(h), b = stat({ ...h, eq: { ...h.eq, [k]: id } }), o = []; for (const [q, n] of [['atk', '공격'], ['mag', '마력'], ['def', '방어'], ['res', '저항'], ['spd', '속도'], ['max', '체력']]) if (a[q] !== b[q]) o.push(n + (b[q] > a[q] ? '+' : '') + (b[q] - a[q])); return o.slice(0, 2).join(' ') || '변화 없음'; }
 function statBox(h, y) { const s = stat(h); box(4, y, W - 8, 84); g.drawImage(FACE[h.id], 10, y + 12); txt(`${HERO[h.id].n}  ${HERO[h.id].job}  Lv${h.lv}`, 74, y + 8, '#ffe08a', { f: FB }); const l = [['체력', `${h.hp}/${s.max}`], ['기력', `${h.mp}/${s.mmax}`], ['공격', s.atk], ['방어', s.def], ['마력', s.mag], ['저항', s.res], ['속도', s.spd], ['이동', s.mov]]; const c = (W - 88) / 2; l.forEach(([a, b], i) => { const X = 74 + (i % 2) * c, Y = y + 24 + (i >> 1) * 13; txt(a, X, Y, '#cfe0ff', { f: F9 }); txt(String(b), X + c - 8, Y, '#fff', { f: F9, al: 'right' }); }); }
 async function statMenu() { const h = await pickHero('누구의 상태를 볼까?'); if (!h) return; await panel(() => { dim(); statBox(h, 30); box(4, 118, W - 8, 78); txt(`다음 레벨까지 ${needExp(h.lv) - h.exp}`, 14, 127); bar(14, 143, W - 28, h.exp, needExp(h.lv), '#f2c14b', 5);['w', 'a', 'c'].forEach((k, i) => txt(`${['무기', '갑옷', '장신구'][i]}  ${h.eq[k] ? IT[h.eq[k]].n : '없음'}`, 14, 151 + i * 14)); }); }
-const slotRow = s => { const d = peek(s); return { t: s === 'a' ? '자동' : s + '번', r: d ? `${mapName(d.map)} Lv${Math.max(...d.party.map(h => h.lv))} ${hms(d.time)}` : '비어 있음', d }; };
-async function saveMenu() { const r = await menu([1, 2, 3].map(slotRow), { title: '어디에 저장할까?', w: W - 20, under: dim, rh: 20 }); if (r < 0) return; if (peek(r + 1) && await menu([{ t: '덮어쓰기' }, { t: '취소' }], { under: dim, title: '이미 저장된 기록이 있습니다' }) !== 0) return; save(r + 1); Snd.fx('save'); await notice('저장했습니다.'); }
+const slotRow = s => { const d = peek(s); return { t: s === 'a' ? '최근' : s + '번', r: d ? `${mapName(d.map)} Lv${Math.max(...d.party.map(h => h.lv))} ${hms(d.time)}` : '비어 있음', d }; };
 async function optMenu() { let sel = 0; const pct = v => '■'.repeat(Math.round(v * 5)) + '□'.repeat(5 - Math.round(v * 5)); for (; ;) { sel = await menu([{ t: '음악', r: pct(opt.m) }, { t: '효과음', r: pct(opt.s) }, { t: '전투 속도', r: opt.spd + '배' }, { t: '항상 자동 전투', r: opt.auto ? '켬' : '끔' }, { t: '유료 버전 구매 여부', r: Native.full() ? '구매 완료' : '구매 전' }, { t: '돌아가기' }], { title: '설정', w: 210, under: dim, sel }); if (sel < 0 || sel === 5) return; if (sel === 0) opt.m = opt.m >= .99 ? 0 : Math.round(opt.m * 5 + 1) / 5; if (sel === 1) opt.s = opt.s >= .99 ? 0 : Math.round(opt.s * 5 + 1) / 5; if (sel === 2) opt.spd = opt.spd === 1 ? 1.5 : opt.spd === 1.5 ? 2 : 1; if (sel === 3) opt.auto = opt.auto ? 0 : 1; if (sel === 4) { if (Native.full()) await notice('유료 버전을 구매하셨습니다. 마지막 이야기까지 모두 즐길 수 있습니다.'); else await paywall(); } saveOpt(); Snd.fx('ok'); } }
 
 // ── 상점·여관 ──
