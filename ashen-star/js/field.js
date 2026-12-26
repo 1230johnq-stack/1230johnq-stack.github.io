@@ -49,6 +49,7 @@ let cam = { x: 0, y: 0 }, banner = null;
 function loadMap(id, x, y, dir) {
   const d = MAPS[id]; G.map = id; M = new World(id, ...d.size); M.id = id; M.d = d; d.build(M);
   if (x == null) { x = M.w >> 1; y = M.h - 2; }
+  if (M.blocked(x, y)) { let q = null; for (let b = 0; b < M.h; b++) for (let a = 0; a < M.w; a++) if (!M.blocked(a, b) && (!q || dist(q, { x, y }) > dist({ x: a, y: b }, { x, y }))) q = { x: a, y: b }; x = q.x; y = q.y; } // 지도가 바뀐 옛 저장 기록이 벽 속에서 시작하지 않게
   P = { x, y, dir: dir ?? 0, t: 1, fx: x, fy: y, wk: 0 }; G.x = x; G.y = y; G.dir = P.dir; for (const m of M.mons) if (M.blocked(m.x, m.y)) { let best = null; for (let b = 0; b < M.h; b++) for (let a = 0; a < M.w; a++) if (!M.blocked(a, b)) { const q = dist(m, { x: a, y: b }); if (!best || q < best.q) best = { a, b, q }; } m.x = m.px = m.hx = best.a; m.y = m.py = m.hy = best.b; }
   trail = G.party.slice(1).map(() => ({ x, y, fx: x, fy: y, dir: P.dir })); route = null; goal_ = null; grace = 1.2; M.bg = renderGround(M);
   Snd.play(typeof d.music === 'function' ? d.music() : d.music); if (banner?.s !== d.n) banner = { s: d.n, t: now }; parts.length = 0;
