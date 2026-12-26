@@ -136,10 +136,6 @@ const MAPS = {
 };
 
 // ── 장면 ──
-async function prologue() {
-  if (FAST) return; Snd.play('sad'); const ps = ['하늘에는 본디 일곱 개의 지킴별이 있었다.', '별이 빛나는 한, 땅속 깊이 잠든 재의 왕은 눈을 뜨지 못한다.', '별마다 땅 위에 등불을 밝혀 별을 지키는 이들이 있었다. 사람들은 그들을 별지기라 불렀다.', '십 년 전, 첫 번째 별이 잿빛으로 꺼졌다. 그 별을 찾아 떠난 별지기 하르크는 돌아오지 않았다.', '그리고 오늘 밤, 솔미르의 별이 꺼졌다.'];
-  for (const [i, s] of ps.entries()) { const t0 = now; await panel(() => { drawSky(i); const a = clamp((now - t0) / 700, 0, 1); g.globalAlpha = a; wrap(s, W - 50).forEach((l, q) => txt(l, W / 2, H * .62 + q * 17, '#fdf6e3', { al: 'center' })); g.globalAlpha = 1; if (now - t0 > 900) txt('▼', W / 2, H - 22 + Math.floor(now / 300) % 2, '#ffd75a', { al: 'center', f: F9 }); }); Snd.fx('cur'); }
-}
 async function ch1Start() {
   await convo([['elder', '왔는가, 리안. 이걸 보게. 별등 속에 있던 별씨앗이 사라졌네.'], ['rian', '별씨앗이 없으면… 하늘의 별도 꺼지잖아요.'], ['elder', '그래. 오늘 밤 솔미르의 별이 잿빛이 되었네. 십 년 전 첫 번째 별이 그랬던 것처럼 말일세.'], ['elder', '발자국은 남쪽 숲으로 이어져 있네. 젊은이들은 겁에 질렸고, 이제 남은 별지기는 자네뿐이야.'], ['rian', '…제가 가겠습니다. 스승님이라면 망설이지 않으셨을 거예요.'], ['elder', '이걸 받게. 하르크가 견습 시절에 쓰던 검일세.']]);
   G.party[0].eq.w = 'sw1'; Snd.fx('chest'); await notice('「낡은 검」을 손에 쥐었다!'); G.F.start = 1; await getItem('herb', 2); await say('elder', '서쪽에 사는 약초꾼에게도 들러 보게. 몸조심하게, 별지기.');
