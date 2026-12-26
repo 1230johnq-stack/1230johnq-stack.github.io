@@ -195,14 +195,18 @@ function buildSprites() {
   });
 }
 // 발밑 중앙(x,y) 기준으로 그린다
+// 사람은 지도와 비율이 맞게 줄여 그린다. 배율이 정수로 떨어지지 않는 화면에서는 네 배로 키운 그림을 부드럽게 줄여 도트 굵기를 고르게 한다
+const PSC = .8, big4 = new Map();
+function up4(c) { let o = big4.get(c); if (!o) { o = mkCanvas(c.width * 4, c.height * 4); const k = o.getContext('2d'); k.imageSmoothingEnabled = false; k.drawImage(c, 0, 0, o.width, o.height); big4.set(c, o); } return o; }
 function drawSpr(k, name, x, y, dir = 0, frame = 0, opt = {}) {
   const s = SPR[name]; if (!s) return;
   const c = s.kind === 'person' ? s.frames[dir][frame] || s.frames[dir][0] : s.frames[dir === 2 ? 1 : 0][frame % 2];
-  const sc = opt.scale || 1, w = s.w * sc, h = s.h * sc;
+  const sc = (opt.scale || 1) * (s.kind === 'person' && !opt.full ? PSC : 1), w = s.w * sc, h = s.h * sc;
   if (!opt.noShadow) { k.fillStyle = 'rgba(16,8,28,.3)'; k.beginPath(); const sw = s.kind === 'person' ? 25 * sc : w; k.ellipse(x, y - 1, sw * .36, sw * .13, 0, 0, 7); k.fill(); }
   const dx = Math.round(x - w / 2), dy = Math.round(y - h + 1 - (opt.lift || 0));
   if (opt.alpha != null) k.globalAlpha = opt.alpha;
-  k.drawImage(opt.white ? whiten(c) : c, dx, dy, w, h);
+  const im = opt.white ? whiten(c) : c, q = S * sc;
+  if (s.kind === 'person' && Math.abs(q - Math.round(q)) > .02) { k.imageSmoothingEnabled = true; k.imageSmoothingQuality = 'high'; k.drawImage(up4(im), dx, dy, w, h); k.imageSmoothingEnabled = false; } else k.drawImage(im, dx, dy, w, h);
   k.globalAlpha = 1;
 }
 const wh = new Map();

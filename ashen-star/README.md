@@ -7,6 +7,7 @@
 - 2부(4~6장, 별의 탑)는 `js/story2.js` · `js/data2.js` · `js/gfx2.js`
 - `js/side.js` 동료 이야기 네 편(던전, 보스, 전용 스킬) · `js/sets.js` 세트 장비 · `js/skillfx.js` 동료별 광역기 연출
 - `js/people.js` 사람 도트와 초상화
+- `test/defeat.js`: 전투에서 졌을 때의 화면과 스킬 성장
 - `app/`: iOS 앱 (Capacitor)
 - `test/playthrough.js`: 봇이 처음부터 엔딩까지 완주 · `test/playthrough2.js`: 2부와 별의 탑 완주 · `test/gates.js`: 문을 돌아갈 수 없는지 · `test/intro.js`: 여는 이야기 · `test/fish.js`: 낚시 · `test/pad.js`: 조작 단추 · `test/shop.js`: 장비 판매 · `test/save.js`: 자동 저장과 이어하기 · `test/marks.js`: 느낌표 붙은 사람과 이야기하면 진행되는지 · `test/people.js`: 같은 인물이 겹치지 않는지 · `test/scenes.js`: 모든 장면을 화면에서 재생 · `test/collect.js`: 사당 퍼즐을 실제로 풀기, 수집품에 길이 닿는지, 도감과 상. 완주 시험에 `BAL=30`을 붙이면 보스마다 30번씩 싸워 승률을 잰다 · `test/side.js`: 동료 이야기 네 편을 끝까지, 세트 효과, 자동 MP 회복, 보스 예고 공격 · `test/icon.js`: 모든 물건에 아이콘이 있는지 · `test/overlap.js`: 화면 크기 네 가지로 모든 메뉴와 전투를 돌며 글자가 겹치거나 상자 밖으로 나가는 곳 찾기(`test/watch.js` 감시기, `scenes.js`도 함께 쓴다)
 

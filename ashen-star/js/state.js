@@ -14,6 +14,14 @@ function fixGear() {
   for (const h of G.party) for (const k in h.eq) { const id = h.eq[k]; if (!id || canWear(h.id, id)) continue; h.eq[k] = swap[h.id]?.[id] || null; if (!h.eq[k]) give(id); const s = stat(h); h.hp = Math.min(h.hp, s.max); h.mp = Math.min(h.mp, s.mmax); }
 }
 const skillList = h => [...HERO[h.id].sk, ...(G?.F['q_' + h.id] === 2 ? [[1, OWNSK[h.id]]] : [])]; // 개인 이야기를 마치면 전용 스킬이 더해진다
+// 스킬은 익힌 뒤 7레벨마다 자란다(최고 Lv5). Lv3부터는 사거리, 연타, 지속 턴이나 확률도 늘어난다
+const RANKED = {}, skRank = (h, k) => { const q = skillList(h).find(s => s[1] === k), at = k === OWNSK[h.id] ? 20 : q ? q[0] : 99; return clamp(1 + Math.floor((h.lv - at) / 7), 1, 5); };
+const skAt = (k, n) => n < 2 ? SK[k] : RANKED[k + n] ||= (() => {
+  const s = { ...SK[k], n: `${SK[k].n} Lv${n}`, rank: n }, up = (t, f) => { f(); s.d += ` · ${t}`; }; if (s.p) s.p *= 1 + (n - 1) * .08;
+  if (n >= 3) { if (s.kind === 'buff') up('1턴 더', () => s.turns++); else if (s.hits) up('한 번 더', () => s.hits++); else if (s.st) up('확률 증가', () => s.ch = Math.min(1, s.ch + .15)); else if (s.r > 1 && !s.area) up('사거리 +1', () => s.r++); }
+  return s;
+})();
+const skOf = (h, k) => skAt(k, skRank(h, k));
 const skillsOf = h => skillList(h).filter(s => s[0] <= h.lv).map(s => s[1]);
 function newGame() {
   G = { v: 1, party: [newHero('rian', 1, { a: 'ar1' })], inv: { herb: 3 }, gold: 40, F: {}, map: 'home', x: 4, y: 4, dir: 0, time: 0, seen: {} };
