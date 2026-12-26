@@ -21,7 +21,7 @@ for (const [h, a, b] of [['rian', 'cluster', 'promise'], ['sera', 'glacier', 'ne
   c('pearl', '진주 목걸이', '조개 다섯 개로 엮은 목걸이', { hp: 40, res: 10 }); c('compass', '선장의 나침반', '언제나 집을 가리킨다', { spd: 5, mov: 1, def: 4 }); c('gbell', '황금 방울', '황금 이슬방울이 떨어뜨린 방울', { hp: 50, def: 6 }); c('fang', '붉은 송곳니', '붉은 갈기의 송곳니', { atk: 14 }); c('stinger', '밤 전갈의 침', '밤처럼 새까만 침', { atk: 9, spd: 6 }); c('bcap', '푸른 버섯 모자', '쓰면 머리가 맑아진다', { mag: 14, res: 6 });
   c('crest', '별탑의 문장', '별의 탑 5층을 넘은 증표', { hp: 60, def: 8, res: 8 }); c('crown', '별탑의 왕관', '별의 탑 10층을 넘은 증표', { atk: 12, mag: 12, def: 8, res: 8, spd: 4 }); c('medal', '1994년의 추억', '누군가의 어린 시절이 담겨 있다', { atk: 7, mag: 7, def: 7, res: 7, spd: 7, hp: 19 });
   Object.assign(IT, {
-    herb3: { n: '은하 연고', t: 'use', hp: 260, price: 160, d: '체력 260 회복' }, dew2: { n: '별이슬 병', t: 'use', mp: 70, price: 130, d: '기력 70 회복' }, bread: { n: '바르도의 빵', t: 'use', hp: 180, mp: 35, price: 120, d: '체력 180, 기력 35 회복. 의외로 맛있다' },
+    herb3: { n: '은하 연고', t: 'use', hp: 260, price: 160, d: 'HP 260 회복' }, dew2: { n: '별이슬 병', t: 'use', mp: 70, price: 130, d: 'MP 70 회복' }, bread: { n: '바르도의 빵', t: 'use', hp: 180, mp: 35, price: 120, d: 'HP 180, MP 35 회복. 의외로 맛있다' },
     shell: { n: '분홍 조개', t: 'k', d: '귀에 대면 파도 소리가 난다' }, namebook: { n: '이름책', t: 'k', d: '사람들의 이름이 빼곡히 적혀 있다' }, gearp: { n: '황금 톱니', t: 'k', d: '모래시계탑의 부품' }, tsand: { n: '시간의 모래', t: 'k', d: '손바닥 위에서 거꾸로 흐른다' }, honey: { n: '선인장 꿀', t: 'k', d: '사막에서만 나는 달콤한 꿀' }, disk: { n: '낡은 디스켓', t: 'k', d: '「1/6」이라고 적혀 있다. 이 세계의 물건이 아닌 것 같다' }
   });
   for (const k in IT) if (!IT[k].d) { const i = IT[k], s = []; for (const [q, b] of [['atk', '공격'], ['mag', '마력'], ['def', '방어'], ['res', '저항'], ['spd', '속도']]) if (i[q]) s.push(b + ' +' + i[q]); IT[k].d = s.join('  '); }

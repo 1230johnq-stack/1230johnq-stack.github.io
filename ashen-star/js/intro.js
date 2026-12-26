@@ -23,7 +23,7 @@ async function prologue() {
           const t = (now - t0) / 1000, h = Math.round(H - Math.max(4, lines.length) * 17 - 66); g.save(); g.beginPath(); g.rect(0, 0, W, h); g.clip(); art(h, t); g.restore(); const f = clamp(1 - t / .6, 0, 1); if (f) { g.globalAlpha = f; g.fillStyle = '#0d0820'; g.fillRect(0, 0, W, h); g.globalAlpha = 1; }
           g.fillStyle = '#0d0820'; g.fillRect(0, h, W, H - h); g.fillStyle = '#c9923c'; g.fillRect(0, h, W, 2); g.fillStyle = '#fff0b0'; g.fillRect(0, h, W, 1);
           g.globalAlpha = clamp(t / .5, 0, 1); txt(when, W / 2, h + 13, '#ffd75a', { al: 'center', f: FB }); lines.forEach((q, n) => { g.globalAlpha = clamp((t - .35 - n * .35) / .5, 0, 1); txt(q, W / 2, h + 35 + n * 17, '#fdf6e3', { al: 'center' }); }); g.globalAlpha = 1;
-          txt(`${i + 1}/${INTRO.length}`, 10, H - 15, '#6a5f94', { f: F9 }); txt('취소: 건너뛰기', W - 10, H - 15, '#6a5f94', { f: F9, al: 'right' }); if (t > 1) txt('▼', W / 2, H - 16 + Math.floor(now / 300) % 2, '#ffd75a', { al: 'center', f: F9 });
+          txt(`${i + 1}/${INTRO.length}`, 10, H - 15, '#6a5f94', { f: F9 }); txt('취소: SKIP', W - 10, H - 15, '#6a5f94', { f: F9, al: 'right' }); if (t > 1) txt('▼', W / 2, H - 16 + Math.floor(now / 300) % 2, '#ffd75a', { al: 'center', f: F9 });
         }, key(k) { if (k === 'a') go(); else if (k === 'b') { skip = true; Snd.fx('no'); drop(l); r(); } }, tap: go
       });
     });

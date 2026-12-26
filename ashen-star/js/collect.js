@@ -32,7 +32,7 @@ const DEX = {
   kslime: ['벨포트 게시판', '금화를 삼키고 자랐다. 흔들면 짤랑거린다.'], kwolf: ['벨포트 게시판', '늑대들이 형님이라 부른다.'], kscorp: ['벨포트 게시판', '그림자를 등에 지고 다닌다.'], kmush: ['벨포트 게시판', '신하는 전부 버섯이다. 회의가 아주 조용하다.'], bug: ['???', '이 세계의 것이 아니다. 고치면 고칠수록 늘어난다.']
 };
 const dexN = () => Object.keys(G.dex || {}).filter(k => DEX[k]).length, DEXMAX = Object.keys(DEX).length;
-{ const r = reward; reward = async ids => { for (const i of ids) if (DEX[i]) (G.dex ||= {})[i] = (G.dex[i] || 0) + 1; await r(ids); if (dexN() >= 10 && !G.F.dexTip) { G.F.dexTip = 1; await notice('몬스터 도감에 열 종이 채워졌다! 「메뉴 → 수집」에서 볼 수 있다.'); } }; }
+{ const r = reward; reward = async ids => { for (const i of ids) if (DEX[i]) (G.dex ||= {})[i] = (G.dex[i] || 0) + 1; await r(ids); if (dexN() >= 10 && !G.F.dexTip) { G.F.dexTip = 1; await notice('몬스터 도감에 열 종이 채워졌다! 「메뉴 → 컬렉션」에서 볼 수 있다.'); } }; }
 // 도감이 생기기 전에 이미 쓰러뜨린, 다시 만날 수 없는 상대를 채워 준다
 const DEX_OLD = { bardo: 'bardo', golem: 'golem', hark: 'hark', end: 'belkas king', owl: 'owl', djinn: 'djinn', shadow: 'sh_rian sh_sera sh_dorn sh_pio', end2: 'void void2', medal: 'bug' };
 { const l = loadMap; loadMap = (...a) => { for (const f in DEX_OLD) if (F(f)) for (const k of DEX_OLD[f].split(' ')) if (!G.dex?.[k]) (G.dex ||= {})[k] = 1; return l(...a); }; }
@@ -49,7 +49,7 @@ async function prize(k) { for (const [n, f, fn] of PRIZE[k]) if ((k === 'bits' ?
 async function collectMenu() {
   await prize('dex'); let sel = 0; for (; ;) {
     const nx = (k, v) => { const p = PRIZE[k].find(p => !F(p[1])); return p ? `다음 상까지 ${p[0] - v}${k === 'dex' ? '종' : '개'}.` : '상을 모두 받았다.'; };
-    sel = await menu([{ t: '몬스터 도감', r: `${dexN()}/${DEXMAX}` }, { t: '물고기 도감', r: kinds() + '/16' }, { t: '별조각', r: `${bits()}/${BITMAX}` }, { t: '지워진 일기', r: pages() + '/12' }, { t: '별그늘 사당', r: shrineN() + '/6' }], { title: '수집', w: 184, under: dim, sel, info: infoBar(i => ['쓰러뜨린 몬스터를 기록한다. ' + nx('dex', dexN()), '솔미르 연못가의 낚시꾼이 낚싯대를 준다.', '길 구석에서 작게 반짝인다. ' + nx('bits', bits()), '누군가의 일기. 구석진 곳에 떨어져 있다.', '지역마다 하나씩 숨어 있는 수수께끼의 방.'][i]) }); if (sel < 0) return;
+    sel = await menu([{ t: '몬스터 도감', r: `${dexN()}/${DEXMAX}` }, { t: '물고기 도감', r: kinds() + '/16' }, { t: '별조각', r: `${bits()}/${BITMAX}` }, { t: '지워진 일기', r: pages() + '/12' }, { t: '별그늘 사당', r: shrineN() + '/6' }], { title: '컬렉션', w: 184, under: dim, sel, info: infoBar(i => ['쓰러뜨린 몬스터를 기록한다. ' + nx('dex', dexN()), '솔미르 연못가의 낚시꾼이 낚싯대를 준다.', '길 구석에서 작게 반짝인다. ' + nx('bits', bits()), '누군가의 일기. 구석진 곳에 떨어져 있다.', '지역마다 하나씩 숨어 있는 수수께끼의 방.'][i]) }); if (sel < 0) return;
     if (sel === 0) await dexMenu(); if (sel === 1) await fishBook();
     if (sel === 2) await menu(Object.keys(BITS).map(m => { const n = BITS[m].filter((_, i) => G.bits?.[m + i]).length, s = canGo(m); return { t: s ? mapName(m) : '???', r: `${n}/${BITS[m].length}`, c: n === BITS[m].length ? '#ffe08a' : s ? 0 : '#8a86a8' }; }), { title: `별조각 ${bits()}/${BITMAX}`, w: 184, under: dim });
     if (sel === 3) { let q = 0; while ((q = await menu(DIARY.map(([m], i) => ({ t: i + 1 + '쪽', r: G.diary?.[i] ? '읽기' : canGo(placeOf(m)) ? mapName(m) : '???', c: G.diary?.[i] ? 0 : '#8a86a8', off: !G.diary?.[i] })), { title: `지워진 일기 ${pages()}/12`, w: 196, under: dim, sel: q })) >= 0) await readPage(q); }

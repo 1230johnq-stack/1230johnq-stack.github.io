@@ -3,7 +3,7 @@
 전통 도트 롤플레잉 게임. 세계관, 그림, 음악은 모두 이 저장소의 코드로 만든 창작물이다.
 
 - `index.html`, `js/`: 게임 본체 (외부 라이브러리 없음)
-- `js/story.js` 지도와 대사 · `js/data.js` 능력치, 스킬, 장비 · `js/battle.js` 전투 · `js/gfx.js` 그림 · `js/audio.js` 음악 · `js/map.js` 지도 · `js/pad.js` 조작 단추 그림 · `js/fish.js` 낚시 · `js/intro.js` 여는 이야기(세계관) · `js/chapters.js` 장 고르기(웹 시험용) · `js/shrine.js` 별그늘 사당(퍼즐 여섯 방) · `js/collect.js` 몬스터 도감, 별조각, 지워진 일기, 수집 메뉴 · `js/night.js` 별등 앞 밤 이야기 · `story/novel.md` 이야기의 바탕이 되는 소설 · `js/icon.js` 물건 아이콘
+- `js/story.js` 지도와 대사 · `js/data.js` 능력치, 스킬, 장비 · `js/battle.js` 전투 · `js/gfx.js` 그림 · `js/audio.js` 음악 · `js/map.js` 지도 · `js/pad.js` 조작 단추 그림 · `js/fish.js` 낚시 · `js/intro.js` 여는 이야기(세계관) · `js/chapters.js` 챕터 선택(웹 시험용) · `js/shrine.js` 별그늘 사당(퍼즐 여섯 방) · `js/collect.js` 몬스터 도감, 별조각, 지워진 일기, 수집 메뉴 · `js/night.js` 별등 앞 밤 이야기 · `story/novel.md` 이야기의 바탕이 되는 소설 · `js/icon.js` 물건 아이콘
 - 2부(4~6장, 별의 탑)는 `js/story2.js` · `js/data2.js` · `js/gfx2.js`
 - `app/`: iOS 앱 (Capacitor)
 - `test/playthrough.js`: 봇이 처음부터 엔딩까지 완주 · `test/playthrough2.js`: 2부와 별의 탑 완주 · `test/gates.js`: 문을 돌아갈 수 없는지 · `test/intro.js`: 여는 이야기 · `test/fish.js`: 낚시 · `test/pad.js`: 조작 단추 · `test/shop.js`: 장비 판매 · `test/save.js`: 자동 저장과 이어하기 · `test/marks.js`: 느낌표 붙은 사람과 이야기하면 진행되는지 · `test/people.js`: 같은 인물이 겹치지 않는지 · `test/scenes.js`: 모든 장면을 화면에서 재생 · `test/collect.js`: 사당 퍼즐을 실제로 풀기, 수집품에 길이 닿는지, 도감과 상. 완주 시험에 `BAL=30`을 붙이면 보스마다 30번씩 싸워 승률을 잰다 · `test/icon.js`: 모든 물건에 아이콘이 있는지 · `test/overlap.js`: 화면 크기 네 가지로 모든 메뉴와 전투를 돌며 글자가 겹치거나 상자 밖으로 나가는 곳 찾기(`test/watch.js` 감시기, `scenes.js`도 함께 쓴다)

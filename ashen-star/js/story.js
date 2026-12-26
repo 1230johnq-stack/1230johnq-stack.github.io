@@ -153,11 +153,11 @@ async function bossBardo() {
 }
 async function ch1End(L) {
   await narr('리안은 별씨앗을 별등에 가만히 올려놓았다.'); give('seed', -1); await lampOn(L); G.F.ch1 = 1; Snd.play('village'); healAll();
-  await convo([['elder', '오오… 별이, 별이 돌아왔다!'], ['marta', '장하다, 리안. 하르크도 널 자랑스러워할 게다.'], ['sera', '그런데요, 십 년 동안 별이 셋이나 꺼졌어요. 게다가 벨포트의 별도 며칠째 흐려지고 있어요.'], ['rian', '잿빛 기사가 다른 별도 노리고 있다는 거구나.'], ['sera', '별을 끄면 누군가가 산다니… 무슨 뜻일까요? 별등은 사람을 지키는 건데.'], ['rian', '직접 물어봐야겠어. 벨포트로 가자.'], ['elder', '남쪽 숲길을 지나면 벨포트일세. 이건 마을 사람들이 모은 노잣돈일세.']].filter(a => a[0] !== 'x')); await getGold(150); await chapterCard('1장 끝', '꺼진 별등'); save('a');
+  await convo([['elder', '오오… 별이, 별이 돌아왔다!'], ['marta', '장하다, 리안. 하르크도 널 자랑스러워할 게다.'], ['sera', '그런데요, 십 년 동안 별이 셋이나 꺼졌어요. 게다가 벨포트의 별도 며칠째 흐려지고 있어요.'], ['rian', '잿빛 기사가 다른 별도 노리고 있다는 거구나.'], ['sera', '별을 끄면 누군가가 산다니… 무슨 뜻일까요? 별등은 사람을 지키는 건데.'], ['rian', '직접 물어봐야겠어. 벨포트로 가자.'], ['elder', '남쪽 숲길을 지나면 벨포트일세. 이건 마을 사람들이 모은 노잣돈일세.']].filter(a => a[0] !== 'x')); await getGold(150); await chapterCard('CHAPTER 1 CLEAR', '꺼진 별등'); save('a');
 }
 async function chapterCard(a, b) { if (FAST) return; await fade(1, 500); const t0 = now; const f = fadeA; fadeA = 0; await panel(() => { drawSky(2); txt(a, W / 2, H * .6, '#cfe0ff', { al: 'center' }); txt(b, W / 2, H * .6 + 18, '#ffe08a', { al: 'center', f: FT }); }); fadeA = f; await fade(0, 500); }
 async function stolenPurse() {
-  G.F.purse = 1; await convo([['em', P], ['pio', '앗, 미안! 급해서!']]); Snd.fx('coin'); const q = Math.floor(G.gold / 3); G.gold -= q; G.F.stolen = q; await convo([['sera', '노란 머리에 주황 두건… 엄청 빠르네요. 어디 다친 데는 없어요?'], ['rian', '응, 괜찮… 잠깐. 주머니가 가벼워졌어.'], ['sera', '소매치기잖아요!!']]); await notice(`은화 ${q}닢을 도둑맞았다!`); await say('rian', '…일단 대장간부터 가 보자. 별등에 대해 아는 사람이 있을지도 몰라.');
+  G.F.purse = 1; await convo([['em', P], ['pio', '앗, 미안! 급해서!']]); Snd.fx('coin'); const q = Math.floor(G.gold / 3); G.gold -= q; G.F.stolen = q; await convo([['sera', '노란 머리에 주황 두건… 엄청 빠르네요. 어디 다친 데는 없어요?'], ['rian', '응, 괜찮… 잠깐. 주머니가 가벼워졌어.'], ['sera', '소매치기잖아요!!']]); await notice(`${q} G를 도둑맞았다!`); await say('rian', '…일단 대장간부터 가 보자. 별등에 대해 아는 사람이 있을지도 몰라.');
 }
 async function meetDorn() {
   await convo([['dorn', '비켜라! 폐광에 가야 한다. 견습 녀석이 심부름을 가서 사흘째 돌아오지 않아. 내가 보냈으니 내가 데려와야지.'], ['rian', '그럼 저희도 같이 갈게요. 이 마을에서 사라진 별씨앗이 거기 있을지도 몰라요.'], ['dorn', '별지기라고? 그 나이에? …흥, 하르크 놈도 딱 너만 할 때 여기 와서 검을 벼려 갔지.'], ['rian', '스승님을 아세요?'], ['dorn', '그 검, 내가 처음 벼린 검이다. 못나서 이름도 못 새겼는데, 하르크 녀석이 굳이 그걸 골라 갔지.'], ['dorn', '좋아, 함께 가자. 나는 도른. 이 망치로 못 부수는 건 없다.']]); M.npcs = M.npcs.filter(n => n.s !== 'dorn'); G.F.dorn = 1; await join('dorn', 7, { w: 'hm1', a: 'ar2' }); trail.push({ x: P.x, y: P.y, fx: P.x, fy: P.y, dir: 0 }); await say('dorn', '협곡은 마을 서쪽이다. 준비가 되면 가자고. 내 가게에서 장비도 챙기고!');
@@ -171,7 +171,7 @@ async function bossGolem() {
 }
 async function ch2End(L) {
   await narr('리안은 별씨앗을 벨포트의 별등에 올려놓았다.'); give('seed', -1); await lampOn(L); G.F.ch2 = 1; Snd.play('town'); healAll();
-  await convo([['pio', '우아… 바다가 전부 반짝거려.'], ['sera', '그런데 이상해요. 벨카스 스승님이 보이지 않아요. 말없이 떠나실 분이 아닌데.'], ['dorn', '북쪽 하일렌에 유라라는 별지기가 있다. 살아 있는 별지기 가운데 가장 나이가 많지. 하르크에 대해서도 알지 모른다.'], ['rian', '스승님은 살아 계셨어. 그런데 왜 별을 끄는지… 직접 들어야겠어. 설원으로 가자.']]); await chapterCard('2장 끝', '벨포트의 망치'); save('a');
+  await convo([['pio', '우아… 바다가 전부 반짝거려.'], ['sera', '그런데 이상해요. 벨카스 스승님이 보이지 않아요. 말없이 떠나실 분이 아닌데.'], ['dorn', '북쪽 하일렌에 유라라는 별지기가 있다. 살아 있는 별지기 가운데 가장 나이가 많지. 하르크에 대해서도 알지 모른다.'], ['rian', '스승님은 살아 계셨어. 그런데 왜 별을 끄는지… 직접 들어야겠어. 설원으로 가자.']]); await chapterCard('CHAPTER 2 CLEAR', '벨포트의 망치'); save('a');
 }
 async function yuraTruth() {
   await convo([['yura', '어서 오렴, 하르크의 제자야. 등불이 네가 온다고 속삭이더구나.'], ['rian', '유라 님… 저랑 나이가 비슷해 보이시는데요?'], ['yura', '호호, 올해로 아흔둘이란다. 별등이 내 시간을 태우는 대신, 겉모습만 멈춰 놓았지.'], ['em', P], ['rian', '시간을… 태운다고요?'], ['yura', '별등은 별지기의 시간을 심지 삼아 탄단다. 겉모습은 그대로 두고, 속만 조금씩 재가 되지.'], ['yura', '너도 아홉 살부터 삼천 밤을 넘게 태웠더구나. 하르크는 그 사실을 알아내고 견딜 수 없었던 게야.'], ['sera', '「별이 모두 꺼져야 그 아이가 산다」… 그 아이는 리안이었어요.'], ['rian', '별이 모두 꺼지면 별지기도 필요 없으니까… 나를 살리려고 별을 끈 거야?'], ['yura', '하지만 별이 모두 꺼지면 재의 왕이 깨어난단다. 누군가 하르크에게 그 사실을 숨긴 게야.'], ['pio', '잠깐, 세라! 그 지도 글씨, 어디서 봤다고 했지?'], ['sera', '…스승님이에요. 매일 보던 글씨인데도 믿고 싶지 않았어요. 이건 벨카스 스승님의 글씨예요.'], ['yura', '대천문관 벨카스. 재의 왕의 힘으로 영원히 살려는 자란다. 이제 하늘에 남은 별은 셋. 솔미르, 벨포트, 그리고 이곳…'], ['guard', '유라 님! 재의 병사들이 별등으로 몰려옵니다!'], ['rian', '우리가 막을게요. 가자!']]); G.F.yura = 1; save('a');
@@ -186,7 +186,7 @@ async function bossHark() {
 }
 async function finale() {
   await convo([['belkas', '하르크가 졌군. 하긴, 그는 늘 정이 많았어.'], ['sera', '스승님… 왜 이런 일을 하셨어요? 별을 사랑하라고 가르쳐 주셨잖아요.'], ['belkas', '사랑했지, 세라. 그래서 견딜 수 없었다. 별은 수만 년을 사는데 나는 고작 백 년이라니.'], ['belkas', '재의 왕은 죽지 않는다. 그를 받아들이면 나는 영원히 별을 볼 수 있어.'], ['rian', '별을 다 꺼뜨려 놓고 텅 빈 하늘을 보겠다는 거야?'], ['belkas', '……무엇을, 보느냐고?'], ['belkas', '…말이 많구나, 등불지기. 별 셋쯤 남았다고 왕을 막을 수 있을 것 같으냐!']]);
-  await battle(['belkas', 'ashmage', 'ashman'], 'altar', { boss: 1 }); healAll(); Snd.play(''); await convo([['belkas', '하, 하하… 늦었다. 왕이시여, 이 몸을…!']]); Snd.fx('dark'); shakeT = 1.6; const n = npc('belkas'); fadeC = '#3a0a10'; await fade(.8, 600); n.s = 'king'; await fade(0, 600); fadeC = '#0a0612'; Snd.play('boss'); await convo([['king', '……별이…… 보이지 않는구나……'], ['king', '……좋은…… 밤이다……'], ['dorn', '저게 재의 왕인가. 망치질할 데는 많아 보이는군!'], ['pio', '무서운데… 훔칠 게 하나도 없다는 게 제일 무서워!'], ['harkf', '리안! 정신 차려라. 내게 남은 별빛을 너희에게 주마.']]); Snd.fx('heal'); await notice('하르크의 별빛이 모두를 감싼다. 체력과 기력이 가득 찼다!'); healAll();
+  await battle(['belkas', 'ashmage', 'ashman'], 'altar', { boss: 1 }); healAll(); Snd.play(''); await convo([['belkas', '하, 하하… 늦었다. 왕이시여, 이 몸을…!']]); Snd.fx('dark'); shakeT = 1.6; const n = npc('belkas'); fadeC = '#3a0a10'; await fade(.8, 600); n.s = 'king'; await fade(0, 600); fadeC = '#0a0612'; Snd.play('boss'); await convo([['king', '……별이…… 보이지 않는구나……'], ['king', '……좋은…… 밤이다……'], ['dorn', '저게 재의 왕인가. 망치질할 데는 많아 보이는군!'], ['pio', '무서운데… 훔칠 게 하나도 없다는 게 제일 무서워!'], ['harkf', '리안! 정신 차려라. 내게 남은 별빛을 너희에게 주마.']]); Snd.fx('heal'); await notice('하르크의 별빛이 모두를 감싼다. HP와 MP가 가득 찼다!'); healAll();
   await battle(['king'], 'altar', { boss: 1 }); G.F.end = 1; M.npcs = M.npcs.filter(q => q !== n); healAll(); await ending();
 }
 async function ending() {
@@ -195,6 +195,6 @@ async function ending() {
   await fade(1, 1200); fadeA = 0; Snd.play('ending');
   const ps = ['그날 밤, 일곱 개의 별이 모두 하늘에 떴다.', '사람들은 돌아가며 하룻밤씩 등불을 지켰다. 빵집 주인도, 어부도, 글을 막 뗀 아이도.', '도른은 등잔 백 개를 만들었고, 피오는 고아원 지붕에 가장 큰 등을 달았다.', '세라는 새 별자리에 이름을 붙였다. 왼발을 반걸음 뒤로 뺀 기사의 모습이었다.', '그리고 솔미르의 별지기는, 십 년 만에 처음으로 밤에 잤다.'];
   for (const [i, s] of ps.entries()) await panel(() => { drawSky(7, 1); wrap(s, W - 50).forEach((l, q) => txt(l, W / 2, H * .6 + q * 17, '#fdf6e3', { al: 'center' })); txt('▼', W / 2, H - 22, '#ffd75a', { al: 'center', f: F9 }); });
-  await panel(() => { drawSky(7, 1); txt('3장 끝', W / 2, H * .6, '#cfe0ff', { al: 'center' }); txt('재의 왕', W / 2, H * .6 + 18, '#ffe08a', { al: 'center', f: FT }); });
-  Snd.play(''); Snd.fx('dark'); await panel(() => { drawSky(7, 1); star8(); wrap('그런데 며칠 뒤, 하늘 한가운데에 아무도 모르는 여덟 번째 별이 떠올랐다.', W - 50).forEach((l, q) => txt(l, W / 2, H * .48 + q * 17, '#fdf6e3', { al: 'center' })); txt('이야기는 계속된다', W / 2, H * .48 + 62, '#ffe08a', { al: 'center', f: FB }); }); fadeA = 1; loadMap('solmir', 12, 9, 0); save('a'); await fade(0, 800);
+  await panel(() => { drawSky(7, 1); txt('CHAPTER 3 CLEAR', W / 2, H * .6, '#cfe0ff', { al: 'center' }); txt('재의 왕', W / 2, H * .6 + 18, '#ffe08a', { al: 'center', f: FT }); });
+  Snd.play(''); Snd.fx('dark'); await panel(() => { drawSky(7, 1); star8(); wrap('그런데 며칠 뒤, 하늘 한가운데에 아무도 모르는 여덟 번째 별이 떠올랐다.', W - 50).forEach((l, q) => txt(l, W / 2, H * .48 + q * 17, '#fdf6e3', { al: 'center' })); txt('TO BE CONTINUED…', W / 2, H * .48 + 62, '#ffe08a', { al: 'center', f: FB }); }); fadeA = 1; loadMap('solmir', 12, 9, 0); save('a'); await fade(0, 800);
 }

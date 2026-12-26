@@ -40,8 +40,8 @@ const HERO = {
 };
 
 const IT = {
-  herb: { n: '약초', t: 'use', hp: 35, price: 12, d: '체력 35 회복' }, herb2: { n: '별꽃 연고', t: 'use', hp: 110, price: 55, d: '체력 110 회복' }, dew: { n: '별이슬', t: 'use', mp: 25, price: 40, d: '기력 25 회복' },
-  anti: { n: '해독초', t: 'use', cure: 1, hp: 10, price: 10, d: '독을 풀고 체력 10 회복' }, feather: { n: '새벽 깃털', t: 'use', rev: 1, price: 90, d: '쓰러진 동료를 일으킨다' },
+  herb: { n: '약초', t: 'use', hp: 35, price: 12, d: 'HP 35 회복' }, herb2: { n: '별꽃 연고', t: 'use', hp: 110, price: 55, d: 'HP 110 회복' }, dew: { n: '별이슬', t: 'use', mp: 25, price: 40, d: 'MP 25 회복' },
+  anti: { n: '해독초', t: 'use', cure: 1, hp: 10, price: 10, d: '독을 풀고 HP 10 회복' }, feather: { n: '새벽 깃털', t: 'use', rev: 1, price: 90, d: '쓰러진 동료를 일으킨다' },
   sw1: { n: '낡은 검', t: 'w', w: 'sword', atk: 4, price: 30 }, sw2: { n: '강철검', t: 'w', w: 'sword', atk: 10, price: 160 }, sw3: { n: '벨포트 장검', t: 'w', w: 'sword', atk: 17, price: 420 }, sw4: { n: '서리날 검', t: 'w', w: 'sword', atk: 25, price: 900 }, sw5: { n: '별지기의 검', t: 'w', w: 'sword', atk: 34, price: 0, d: '스승 하르크가 남긴 검' },
   st1: { n: '견습 지팡이', t: 'w', w: 'staff', atk: 2, mag: 4, price: 30 }, st2: { n: '참나무 지팡이', t: 'w', w: 'staff', atk: 4, mag: 9, price: 170 }, st3: { n: '수정 지팡이', t: 'w', w: 'staff', atk: 6, mag: 16, price: 440 }, st4: { n: '오로라 지팡이', t: 'w', w: 'staff', atk: 9, mag: 24, price: 920 },
   hm1: { n: '대장간 망치', t: 'w', w: 'hammer', atk: 12, price: 100 }, hm2: { n: '광부의 큰망치', t: 'w', w: 'hammer', atk: 19, price: 460 }, hm3: { n: '빙하 분쇄자', t: 'w', w: 'hammer', atk: 28, price: 950 },

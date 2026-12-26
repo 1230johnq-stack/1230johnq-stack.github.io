@@ -10,7 +10,7 @@ const FISH = {
   f16: ['별물고기', 'any', .6, 30, 99, 5, 400, 777, '여덟 번째 별이 뜬 뒤로 물속에도 별이 산다', ['star', '#ffd75a', '#fffbe0', '#ff9a4a']]
 };
 const WATERS = { solmir: 'pond', forest: 'pond', belport: 'sea', snow: 'ice', isle: 'mist', oasis: 'oasis' }, WATER_N = { pond: '솔미르의 연못과 숲', sea: '벨포트 부두', ice: '하일렌 설원의 얼음 구멍', mist: '안개섬 바닷가', oasis: '오아시스', any: '어디에서나, 아주 드물게' };
-for (const k in FISH) { const [n, , , , , , hp, price, d] = FISH[k]; IT[k] = { n, t: 'use', hp, price, d: `${d} (체력 ${hp} 회복)` }; }
+for (const k in FISH) { const [n, , , , , , hp, price, d] = FISH[k]; IT[k] = { n, t: 'use', hp, price, d: `${d} (HP ${hp} 회복)` }; }
 IT.rod = { n: '낡은 낚싯대', t: 'k', d: '물가에서 물을 바라보고 「확인」을 누르면 낚시를 한다' };
 IT.hook = { n: '은빛 낚싯바늘', t: 'c', spd: 3, hp: 20, price: 0, d: '물고기 여덟 종을 만난 증표' }; IT.scale = { n: '별물고기 비늘', t: 'c', def: 12, res: 16, hp: 90, spd: 4, price: 0, d: '모든 물고기를 만난 이에게 주는 증표' };
 const kinds = () => Object.keys(G.fish || {}).length;
@@ -86,7 +86,7 @@ async function fishing(w) { // 한 번 던지기. 결과: 물고기 번호 또�
         if (st === 'bite') { box(X - 11, Y - 34, 22, 23); txt('!', X, Y - 28, '#ff6a5a', { al: 'center', f: FB }); }
         const uy = H - 66; box(4, uy, W - 8, 62);
         if (st === 'reel') {
-          const x = 58, w_ = W - 72, b = (yy, f) => { g.fillStyle = '#120a1e'; g.fillRect(x - 1, yy - 1, w_ + 2, 11); f(yy); }; txt('줄의 힘', 13, uy + 9, '#cfe0ff', { f: F9 }); b(uy + 10, yy => { for (const [p, q, c] of [[0, 20, '#4a6a9a'], [20, 35, '#6a8a6a'], [35, 75, '#4ac860'], [75, 88, '#e0a030'], [88, 100, '#d83a3a']]) { g.fillStyle = c; g.fillRect(x + w_ * p / 100, yy, w_ * (q - p) / 100 + .5, 9); } const m = Math.round(x + w_ * clamp(s.ten, 0, 100) / 100); g.fillStyle = '#120a1e'; g.fillRect(m - 3, yy - 3, 6, 15); g.fillStyle = '#fff'; g.fillRect(m - 2, yy - 2, 4, 13); });
+          const x = 58, w_ = W - 72, b = (yy, f) => { g.fillStyle = '#120a1e'; g.fillRect(x - 1, yy - 1, w_ + 2, 11); f(yy); }; txt('낚싯줄', 13, uy + 9, '#cfe0ff', { f: F9 }); b(uy + 10, yy => { for (const [p, q, c] of [[0, 20, '#4a6a9a'], [20, 35, '#6a8a6a'], [35, 75, '#4ac860'], [75, 88, '#e0a030'], [88, 100, '#d83a3a']]) { g.fillStyle = c; g.fillRect(x + w_ * p / 100, yy, w_ * (q - p) / 100 + .5, 9); } const m = Math.round(x + w_ * clamp(s.ten, 0, 100) / 100); g.fillStyle = '#120a1e'; g.fillRect(m - 3, yy - 3, 6, 15); g.fillStyle = '#fff'; g.fillRect(m - 2, yy - 2, 4, 13); });
           txt('거리', 13, uy + 25, '#cfe0ff', { f: F9 }); b(uy + 26, yy => { g.fillStyle = '#2a2560'; g.fillRect(x, yy, w_, 9); g.fillStyle = '#ffd75a'; g.fillRect(x, yy, w_ * clamp(s.p, 0, 100) / 100, 9); }); txt(thr ? '날뛴다! 누르지 말고 버티기!' : s.ten < 35 ? '확인을 톡톡 눌러 당기기!' : s.ten > 75 ? '줄이 끊어지겠다. 잠깐 쉬기!' : '좋아, 이대로!', W / 2, uy + 42, thr || s.ten > 75 ? '#ff9a8a' : '#fff3c8', { al: 'center' });
         } else { txt(st === 'bite' ? '지금! 확인을 눌러 낚아채기!' : '찌를 보며 기다리기…', W / 2, uy + 16, st === 'bite' ? '#ffb04a' : '#fff3c8', { al: 'center', f: st === 'bite' ? FB : F11 }); txt('느낌표가 뜨면 확인    취소: 그만두기', W / 2, uy + 36, '#a8b4e0', { al: 'center', f: F9 }); }
       }, key(k) { if (k === 'a') press(); else if (k === 'b' || k === 'menu') { Snd.fx('no'); fin('quit'); } }, tap: press
@@ -118,7 +118,7 @@ async function fishBook() {
 const PRIZES = [[4, 'fish4', async () => { await getGold(150); await getItem('herb2', 2); }], [8, 'fish8', () => getItem('hook')], [16, 'fishAll', async () => { await getGold(3000); await getItem('scale'); }]];
 async function anglerTalk() {
   const say_ = s => say('sailor', s, { n: '낚시꾼 두칠' });
-  if (!F('rodT')) { G.F.rodT = 1; await say_('쉿! 물고기 놀라네. …자네, 낚시 좋아하나?'); await say_('별이 꺼지든 뜨든 물고기는 문다네. 이 낚싯대를 주지. 나는 하나면 충분하거든.'); await getItem('rod'); await say_('물을 바라보고 「확인」을 누르면 던질 수 있네. 느낌표가 뜨면 바로 낚아채고, 줄의 힘은 초록 칸에 두게.'); await say_('녀석이 날뛸 때는 당기지 말고 버티게. 도감을 채워 오면 상을 주지!'); return; }
+  if (!F('rodT')) { G.F.rodT = 1; await say_('쉿! 물고기 놀라네. …자네, 낚시 좋아하나?'); await say_('별이 꺼지든 뜨든 물고기는 문다네. 이 낚싯대를 주지. 나는 하나면 충분하거든.'); await getItem('rod'); await say_('물을 바라보고 「확인」을 누르면 던질 수 있네. 느낌표가 뜨면 바로 낚아채고, 낚싯줄은 초록 칸에 두게.'); await say_('녀석이 날뛸 때는 당기지 말고 버티게. 도감을 채워 오면 상을 주지!'); return; }
   for (const [n, f, fn] of PRIZES) if (kinds() >= n && !F(f)) { G.F[f] = 1; await say_(n === 16 ? '열여섯 종을 전부! 자네가 이 세상 최고의 낚시꾼일세!' : `벌써 ${n}종이나! 약속한 상을 주지.`); await fn(); save('a'); return; }
   const nx = PRIZES.find(p => !F(p[1])); await say_(nx ? `지금까지 ${kinds()}종을 만났군. ${nx[0]}종이 되면 상을 주지. 물고기는 상점에 팔 수도, 먹을 수도 있네.` : '이제 내가 자네에게 배워야겠어. 하하!'); await say_(pick(['바다에는 바다 물고기, 얼음 밑에는 얼음 물고기가 산다네. 여러 물가에 가 보게.', '큰 놈일수록 자주 날뛰지. 그럴 땐 손을 떼는 게 이기는 걸세.', '찌가 살짝 움직이는 건 간만 보는 거라네. 느낌표가 뜰 때까지 참게.'])); if (!FAST) await fishBook();
 }

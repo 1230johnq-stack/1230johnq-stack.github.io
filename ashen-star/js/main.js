@@ -21,11 +21,11 @@ async function toTitle() {
   layers.length = 0; tweens.length = 0; parts.length = 0; B = null; busy = false; fadeA = 0; fadeC = '#0a0612'; Snd.play('title');
   const under = () => { drawSky(6); logo(H * .36); txt(`v${GAME.ver}`, W - 6, H - 13, '#8f8ad0', { f: F9, al: 'right' }); };
   for (; ;) {
-    const l = stories(), test = !Native.on, r = await menu([{ t: '이어하기', off: !l.length, r: l.length > 1 ? `${l.length}개` : '' }, { t: '새 이야기' }, { t: '설정' }, ...(test ? [{ t: '장 고르기', c: '#a8b4e0' }] : [])], { y: H * .52, w: 116, sel: l.length ? 0 : 1, under, noCancel: true });
+    const l = stories(), test = !Native.on, r = await menu([{ t: '이어하기', off: !l.length, r: l.length > 1 ? `${l.length}개` : '' }, { t: '새로 시작' }, { t: '설정' }, ...(test ? [{ t: '챕터 선택', c: '#a8b4e0' }] : [])], { y: H * .52, w: 116, sel: l.length ? 0 : 1, under, noCancel: true });
     const open = async (d, slot) => { G = JSON.parse(JSON.stringify(d)); G.slot = slot; layers.length = 0; push(Field); fadeA = 1; loadMap(G.map, G.x, G.y, G.dir); await fade(0, 400); if (G.map === 'home' && !F('intro')) await M.d.enter(); };
     if (r === 0) { const q = l.length === 1 ? 0 : await menu(l.map(storyRow), { title: '어느 이야기를 이어 할까?', w: W - 14, y: 8, under, info: storyInfo(l) }); if (q < 0) continue; return open(l[q].d, l[q].slot); }
     if (r === 1) { const slot = await pickSlot(under); if (!slot) continue; newGame(); G.slot = slot; layers.length = 0; await fade(1, 300); fadeA = 0; await prologue(); fadeA = 1; push(Field); loadMap('home', 4, 4, 0); await fade(0, 500); await M.d.enter(); return; }
-    if (r === 3) { const q = await menu(CHAPTERS.map(c => ({ t: c[0], r: 'Lv' + c[1].party[0].lv })), { title: '어디서부터 시작할까?', w: 206, under, info: infoBar(() => '시험용 메뉴. 새 이야기로 저장되며, 하던 이야기는 그대로 남는다.') }); if (q < 0) continue; const slot = await pickSlot(under); if (!slot) continue; await open(CHAPTERS[q][1], slot); save(); return; }
+    if (r === 3) { const q = await menu(CHAPTERS.map(c => ({ t: c[0], r: 'Lv' + c[1].party[0].lv })), { title: '챕터 선택', w: 206, under, info: infoBar(() => '시험용 메뉴. 새 이야기로 저장되며, 하던 이야기는 그대로 남는다.') }); if (q < 0) continue; const slot = await pickSlot(under); if (!slot) continue; await open(CHAPTERS[q][1], slot); save(); return; }
     if (r === 2) await optMenu();
   }
 }
