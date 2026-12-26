@@ -77,7 +77,7 @@ const hitMon = m => run(async () => { const r = await battle(m.ids, M.d.arena, m
 function interact(x = P.x + DV[P.dir][0], y = P.y + DV[P.dir][1]) {
   let n = M.npcs.find(n => n.x === x && n.y === y), a = M.acts[M.i(x, y)];
   if (!n && a === undefined && M.objs.some(o => o.o === 'counter' && o.x === x && o.y === y)) { const X = x + DV[P.dir][0], Y = y + DV[P.dir][1]; n = M.npcs.find(n => n.x === X && n.y === Y); }
-  if (n) { if (!n.fix) n.dir = [3, 2, 1, 0][P.dir]; run(() => n.talk(n)); return true; } if (a) { run(a); return true; } return false;
+  if (n) { if (!n.fix) n.dir = [3, 2, 1, 0][P.dir]; run(() => n.talk(n)); return true; } if (a) { run(a); return true; } if (!FAST && M.in(x, y) && M.at(x, y) === 'w' && WATERS[M.id]) { run(() => fishSpot()); return true; } return false;
 }
 function findPath(tx, ty, near) {
   const q = [[P.x, P.y]], D = new Map([[M.i(P.x, P.y), null]]), ok = (x, y) => near ? Math.abs(x - tx) + Math.abs(y - ty) === 1 : x === tx && y === ty;
@@ -114,7 +114,7 @@ let dark = null;
 function drawField() {
   const e = P.t, px = (P.fx + (P.x - P.fx) * e) * T, py = (P.fy + (P.y - P.fy) * e) * T, mw = M.w * T, mh = M.h * T;
   cam.x = Math.round(mw <= W ? (mw - W) / 2 : clamp(px + 8 - W / 2, 0, mw - W)); cam.y = Math.round(mh <= H ? (mh - H) / 2 : clamp(py + 4 - H / 2, 0, mh - H));
-  g.fillStyle = '#0d0914'; g.fillRect(0, 0, W, H); g.drawImage(M.bg, -cam.x, -cam.y);
+  g.fillStyle = '#0d0914'; g.fillRect(0, 0, W, H); g.drawImage(M.bg, -cam.x, -cam.y); fishShadows();
   const x0 = Math.max(0, Math.floor(cam.x / T)), x1 = Math.min(M.w, x0 + Math.ceil(W / T) + 1), y0 = Math.max(0, Math.floor(cam.y / T)), y1 = Math.min(M.h, y0 + Math.ceil(H / T) + 1);
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (M.at(x, y) === 'w') { const X = x * T - cam.x, Y = y * T - cam.y, q = Math.floor(now / 380 + x * 3 + y * 5) % 8; g.fillStyle = '#5a98d4'; g.fillRect(X + q, Y + 6 + (x % 3), 5, 1); g.fillRect(X + (q * 3 + 7) % 12, Y + 12, 4, 1); if (q === 3) { g.fillStyle = '#bfe6ff'; g.fillRect(X + 9, Y + 8, 2, 1); } }
   if (M.mark && now - M.mark.t < 400) { g.strokeStyle = '#ffe08a'; g.lineWidth = 1; g.globalAlpha = 1 - (now - M.mark.t) / 400; const r = 5 + (now - M.mark.t) / 60; g.strokeRect(M.mark.x * T - cam.x + 8 - r, M.mark.y * T - cam.y + 8 - r, r * 2, r * 2); g.globalAlpha = 1; }
