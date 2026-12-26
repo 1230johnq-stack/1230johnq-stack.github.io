@@ -193,16 +193,19 @@ const slotRow = s => { const d = peek(s); return { t: s === 'a' ? '최근' : s +
 async function optMenu() { let sel = 0; const pct = v => '■'.repeat(Math.round(v * 5)) + '□'.repeat(5 - Math.round(v * 5)); for (; ;) { sel = await menu([{ t: '음악', r: pct(opt.m) }, { t: '효과음', r: pct(opt.s) }, { t: '전투 속도', r: opt.spd + '배' }, { t: '항상 자동 전투', r: opt.auto ? '켬' : '끔' }, { t: '유료 버전 구매 여부', r: Native.full() ? '구매 완료' : '구매 전' }, { t: '돌아가기' }], { title: '설정', w: 210, under: dim, sel }); if (sel < 0 || sel === 5) return; if (sel === 0) opt.m = opt.m >= .99 ? 0 : Math.round(opt.m * 5 + 1) / 5; if (sel === 1) opt.s = opt.s >= .99 ? 0 : Math.round(opt.s * 5 + 1) / 5; if (sel === 2) opt.spd = opt.spd === 1 ? 1.5 : opt.spd === 1.5 ? 2 : 1; if (sel === 3) opt.auto = opt.auto ? 0 : 1; if (sel === 4) { if (Native.full()) await notice('유료 버전을 구매하셨습니다. 마지막 이야기까지 모두 즐길 수 있습니다.'); else await paywall(); } saveOpt(); Snd.fx('ok'); } }
 
 // ── 상점·여관 ──
+// 파는 값: 상점 물건은 산 값의 절반, 상자나 보상으로 얻은 장비는 종류와 등급에 따라 정한다.
+const sellPrice = k => { const i = IT[k]; return i.price ? Math.floor(i.price / 2) : i.t === 'c' ? 400 : { 5: 700, 6: 1300, 7: 1500, 8: 1700, 9: 2000 }[k.slice(-1)] || 0; };
+const sellable = () => Object.keys(G.inv).filter(k => IT[k].t !== 'k' && sellPrice(k)).sort((a, b) => (IT[a].t === 'use') - (IT[b].t === 'use')); // 장비 먼저, 약은 뒤에
 async function shop(who, stock) {
   if (FAST) return; for (; ;) {
     const m = await ask(who, '어서 와요! 무엇을 도와드릴까요?', ['물건 사기', '물건 팔기', '나가기'], 2); if (m === 2) return; let sel = 0;
     for (; ;) {
-      const l = m === 0 ? stock : Object.keys(G.inv).filter(k => IT[k].price && IT[k].t !== 'k'); if (!l.length) { await notice('팔 물건이 없다.'); break; }
-      let show; const pr = k => m === 0 ? IT[k].price : Math.floor(IT[k].price / 2), under = () => { dim(); box(W - 84, 4, 80, 22); txt(G.gold + '닢', W - 14, 10, '#ffe08a', { al: 'right' }); };
+      const l = m === 0 ? stock : sellable(); if (!l.length) { await notice('팔 물건이 없다. 착용 중인 장비는 벗어야 팔 수 있다.'); break; }
+      let show; const pr = k => m === 0 ? IT[k].price : sellPrice(k), under = () => { dim(); box(W - 84, 4, 80, 22); txt(G.gold + '닢', W - 14, 10, '#ffe08a', { al: 'right' }); };
       sel = await menu(l.map(k => ({ t: IT[k].n + (m && G.inv[k] > 1 ? ' ×' + G.inv[k] : ''), r: pr(k) + '닢', c: m === 0 && pr(k) > G.gold ? '#a8a4c0' : 0 })), { title: m === 0 ? '무엇을 살까?' : '무엇을 팔까?', w: 190, y: 30, max: Math.floor((H - 128) / 17), under, sel, info: show = i => { const k = l[i], it = IT[k]; box(4, H - 62, W - 8, 58); txt(it.d + cd(k), 14, H - 55); const who = it.t === 'use' ? [] : G.party.filter(h => canWear(h.id, k)); if (it.t === 'use') txt(`가진 수 ${has(k)}`, 14, H - 39, '#cfe0ff'); else if (!who.length) txt(wearers(k) + ' (아직 동료가 아님)', 14, H - 39, '#cfe0ff'); else who.forEach((h, q) => txt(`${HERO[h.id].n} ${h.eq[it.t] === k ? '착용 중' : cmp(h, it.t, k)}`, 14 + (q % 2) * (W / 2 - 10), H - 40 + (q >> 1) * 13, '#cfe0ff', { f: F9 })); } });
       if (sel < 0) break; const k = l[sel];
       if (m === 0) { if (G.gold < pr(k)) { await notice('은화가 모자란다.'); continue; } if (await menu([{ t: '예', r: pr(k) + '닢' }, { t: '아니요' }], { title: '구매하시겠습니까?', w: 190, under: () => { under(); box(W / 2 - 95, 34, 190, 24); txt(IT[k].n, W / 2, 41, '#fff3c8', { al: 'center' }); }, info: () => show(sel) }) !== 0) continue; G.gold -= pr(k); give(k); Snd.fx('coin'); const w = IT[k].t !== 'use' && G.party.filter(h => canWear(h.id, k) && h.eq[IT[k].t] !== k); if (w && w.length) { const q = await menu([...w.map(h => ({ t: HERO[h.id].n, r: cmp(h, IT[k].t, k) })), { t: '가방에 넣기' }], { title: '바로 착용할까?', w: 190, under }); if (q >= 0 && w[q]) { const h = w[q]; if (h.eq[IT[k].t]) give(h.eq[IT[k].t]); h.eq[IT[k].t] = k; give(k, -1); Snd.fx('buff'); } } }
-      else { give(k, -1); G.gold += pr(k); Snd.fx('coin'); }
+      else { if (await menu([{ t: '예', r: pr(k) + '닢' }, { t: '아니요' }], { title: IT[k].price ? '판매하시겠습니까?' : '다시 구할 수 없습니다. 팔까요?', w: 190, sel: IT[k].price ? 0 : 1, under: () => { under(); box(W / 2 - 95, 34, 190, 24); txt(IT[k].n, W / 2, 41, '#fff3c8', { al: 'center' }); }, info: () => show(sel) }) !== 0) continue; give(k, -1); G.gold += pr(k); Snd.fx('coin'); }
     }
   }
 }

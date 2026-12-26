@@ -1,0 +1,10 @@
+// 상점 시험: 안 쓰는 장비는 무엇이든 확인을 거쳐 팔 수 있고, 착용 중인 것과 이야기 물건은 목록에 없다.
+const { chromium } = require('playwright'), path = require('path');
+(async () => {
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 1.2 }); let bad = 0; p.on('pageerror', e => { bad++; console.log(e.stack); }); const ok = (n, v) => { if (!v) bad++; console.log(v ? '통과' : '실패', n); };
+  await p.goto('file://' + path.resolve(__dirname, '../index.html')); await p.waitForFunction(() => layers.length > 0); const k = async (...l) => { for (const c of l) { await p.keyboard.press(c); await p.waitForTimeout(300); } }, shot = n => process.env.SHOT && p.locator('#bez').screenshot({ path: process.env.SHOT + n + '.png' }), st = () => p.evaluate(() => [G.inv.sw2 || 0, G.inv.sw5 || 0, G.gold] + '');
+  ok('모든 장비에 파는 값이 있음', await p.evaluate(() => Object.keys(IT).filter(k => 'wac'.includes(IT[k].t) && !(sellPrice(k) > 0)).length === 0)); ok('산 값보다 비싸게 팔리지 않음', await p.evaluate(() => Object.keys(IT).every(k => !IT[k].price || sellPrice(k) < IT[k].price)));
+  await p.evaluate(() => { layers.length = 0; newGame(); G.F.intro = G.F.start = 1; G.party = ['rian', 'sera', 'dorn', 'pio'].map(h => newHero(h, 18)); G.party[0].eq.w = 'sw6'; G.gold = 100; G.inv = { herb: 3, seed: 1, sw2: 2, sw5: 1 }; push(Field); loadMap('sshop', 4, 5, 3); busy = false; run(() => shop('merchant', ['herb'])); });
+  ok('착용 중·이야기 물건 제외, 장비 먼저', await p.evaluate(() => sellable() + '') === 'sw2,sw5,herb'); await p.waitForTimeout(900); await k('ArrowDown', 'z'); await shot('e1'); await k('z'); await shot('e2'); const half = await p.evaluate(() => sellPrice('sw2')); await k('x'); ok('취소하면 안 팔림', await st() === '2,1,100'); await k('z', 'z'); ok('예를 누르면 팔림', await st() === `1,1,${100 + half}`); await k('ArrowDown', 'z'); await shot('e3'); await k('z'); ok('귀한 장비는 처음에 「아니요」', await st() === `1,1,${100 + half}`); await k('z', 'ArrowUp', 'z'); ok('귀한 장비도 팔림', await st() === `1,0,${800 + half}`); await shot('e4');
+  await b.close(); process.exit(bad ? 1 : 0);
+})();
