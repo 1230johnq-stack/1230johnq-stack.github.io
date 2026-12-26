@@ -102,10 +102,12 @@ const Field = {
     }
     if (busy) return;
     for (const n of M.npcs) { if (!n.wander) continue; n.t -= dt; if (n.t <= 0 && n.px === n.x && n.py === n.y) { n.t = rnd(1.2, 3.6); const d = Math.floor(rnd(0, 4)), x = n.x + DV[d][0], y = n.y + DV[d][1]; n.dir = d; if (!M.blocked(x, y) && Math.abs(x - n.hx) + Math.abs(y - n.hy) <= 2 && !(x === P.x && y === P.y) && !M.warps.some(w => inR(w, x, y))) { n.x = x; n.y = y; } } glide(n, dt, 3); }
-    for (const m of M.mons) { m.t -= dt; glide(m, dt, 4.5); if (m.t <= 0) { const dd = dist(m, P), ch = dd <= 5 && grace <= 0; m.t = ch ? .42 : rnd(.7, 1.8); let d = Math.floor(rnd(0, 4)); if (ch) { m.alert = 1; const dx = P.x - m.x, dy = P.y - m.y; const o = Math.abs(dx) > Math.abs(dy) ? [dx < 0 ? 1 : 2, dy < 0 ? 3 : 0] : [dy < 0 ? 3 : 0, dx < 0 ? 1 : 2]; d = M.blocked(m.x + DV[o[0]][0], m.y + DV[o[0]][1]) ? o[1] : o[0]; } else m.alert = 0; const x = m.x + DV[d][0], y = m.y + DV[d][1]; if (d === 1 || d === 2) m.dir = d; if (!M.blocked(x, y) && !M.mons.some(q => q !== m && q.x === x && q.y === y) && (ch || dist({ x, y }, { x: m.hx, y: m.hy }) <= 4) && !M.warps.some(w => inR(w, x, y))) { m.x = x; m.y = y; if (x === P.x && y === P.y && grace <= 0 && P.t >= 1) { hitMon(m); return; } } } }
+    for (const m of M.mons) { m.t -= dt; glide(m, dt, m.alert ? Math.min(4.5, 1.9 / chaseTime(m)) : 4.5); if (m.t <= 0) { const dd = dist(m, P), ch = dd <= 5 && grace <= 0; m.t = ch ? chaseTime(m) : rnd(.7, 1.8); let d = Math.floor(rnd(0, 4)); if (ch) { m.alert = 1; const dx = P.x - m.x, dy = P.y - m.y; const o = Math.abs(dx) > Math.abs(dy) ? [dx < 0 ? 1 : 2, dy < 0 ? 3 : 0] : [dy < 0 ? 3 : 0, dx < 0 ? 1 : 2]; d = M.blocked(m.x + DV[o[0]][0], m.y + DV[o[0]][1]) ? o[1] : o[0]; } else m.alert = 0; const x = m.x + DV[d][0], y = m.y + DV[d][1]; if (d === 1 || d === 2) m.dir = d; if (!M.blocked(x, y) && !M.mons.some(q => q !== m && q.x === x && q.y === y) && (ch || dist({ x, y }, { x: m.hx, y: m.hy }) <= 4) && !M.warps.some(w => inR(w, x, y))) { m.x = x; m.y = y; if (x === P.x && y === P.y && grace <= 0 && P.t >= 1) { hitMon(m); return; } } } }
   },
   draw() { drawField(); }
 };
+// 내 레벨(동료 중 최고)보다 낮은 몬스터는 한 레벨 차이마다 쫓아오는 걸음이 느려진다. 한 칸에 걸리는 초.
+const chaseTime = m => Math.min(1.5, .42 + .18 * Math.max(0, avgLv() - Math.max(...m.ids.map(i => EN[i].lv))));
 const glide = (n, dt, v) => { for (const [a, b] of [['px', 'x'], ['py', 'y']]) n[a] += clamp(n[b] - n[a], -dt * v, dt * v); n.wk = n.px !== n.x || n.py !== n.y; };
 let dark = null;
 function drawField() {
