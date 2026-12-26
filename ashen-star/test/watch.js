@@ -6,6 +6,7 @@
   const T0 = txt, B0 = box, R0 = bar, I0 = itemPic, N0 = render, F0 = g.fillRect.bind(g);
   g.fillRect = (x, y, w, h) => { if (x <= 0 && y <= 0 && w >= W && h >= H && g.globalAlpha > .5) { L = []; bx = []; } F0(x, y, w, h); };
   txt = (s, x, y, c, o = {}) => { T0(s, x, y, c, o); s = String(s); if (!s.trim() || '▲▼'.includes(s) || g.globalAlpha < .3) return; const f = o.f || F11, w = tw(s, f), h = f === FT ? 24 : f === F9 ? 10 : 12, r = { t: 't', s, pop: o.ol, x: o.al === 'center' ? x - w / 2 : o.al === 'right' ? x - w : x, y: y + 1, w, h: h - 1 };
+    if (typeof B !== 'undefined' && B?.shout?.s === s) { const q = { x: r.x - 8, y: r.y - 5, w: w + 16, h: 20 }; wipe(q); bx.push(q); } // 말풍선은 불투명해서 뒤를 가린다
     if (r.x < -1 || r.x + w > W + 1 || r.y < -1 || r.y + h > H + 2) rep('화면 밖: ' + norm(s), `${Math.round(r.x)}~${Math.round(r.x + w)}, ${Math.round(r.y)}`);
     const b = bx.findLast(b => r.x + w / 2 > b.x && r.x + w / 2 < b.x + b.w && r.y + h / 2 > b.y && r.y + h / 2 < b.y + b.h); if (b && !r.pop && (r.x < b.x + 1 || r.x + w > b.x + b.w - 1 || r.y + h > b.y + b.h + 1)) rep('상자 밖: ' + norm(s), `글자 ${Math.round(r.x)}~${Math.round(r.x + w)},${r.y} 상자 ${Math.round(b.x)}~${Math.round(b.x + b.w)},${Math.round(b.y + b.h)}`); L.push(r); };
   box = (x, y, w, h, a) => { wipe({ x, y, w, h }); bx.push({ x, y, w, h }); B0(x, y, w, h, a); };

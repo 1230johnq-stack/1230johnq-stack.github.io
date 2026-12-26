@@ -61,7 +61,7 @@ function arena(kind, seed) {
 
 async function battle(ids, kind = 'grass', o = {}) {
   const prevMusic = o.prev ?? Snd.cur, snap = JSON.stringify(G);
-  if (!FAST) { Snd.fx('alert'); Snd.play(o.boss ? 'boss' : 'battle'); for (let i = 0; i < 3; i++) { fadeC = '#fff6d8'; await fade(.7, 70); await fade(0, 70); } fadeC = '#0a0612'; await fade(1, 160); }
+  if (!FAST) { Snd.fx('alert'); Snd.play(ids.some(i => ['king', 'void', 'void2'].includes(i)) ? 'final' : o.boss ? 'boss' : F('p2') ? 'battle2' : 'battle'); for (let i = 0; i < 3; i++) { fadeC = '#fff6d8'; await fade(.7, 70); await fade(0, 70); } fadeC = '#0a0612'; await fade(1, 160); }
   const big = G.map === 'stower' ? 2 : Math.max(FIELD[kind] || 0, o.big || 0); [BW, BH, C] = FSIZE[big];
   B = { big, u: [], fx: [], round: 0, q: [], msg: '', boss: o.boss, lvl: o.lvl, over: 0, auto: !!opt.auto || FAST, stole: 0, inv0: 1 };
   arena(kind, o.boss ? 77 : Math.floor(Math.random() * 1e6));
@@ -89,7 +89,7 @@ async function battle(ids, kind = 'grass', o = {}) {
         if (u.st.stun) { delete u.st.stun; pop(u, '기절', '#ffe08a'); await wait(350); }
         else if (u.side || B.auto) await aiTurn(u); else { const r = await playerTurn(u); if (r === 'run') { end = 'run'; break; } }
       }
-      B.q.shift();
+      B.q.shift(); if (o.boss) Snd.heat(alive(1).some(u => u.boss && u.hp < u.max * .4)); // 보스가 몰리면 곡도 빨라진다
       if (!alive(1).length) end = 'win'; else if (!alive(0).length) end = 'lose';
     }
     if (end === null && B.mark && B.mark.at <= B.round) { await blast(); if (!alive(0).length) end = 'lose'; }
@@ -138,7 +138,7 @@ async function reward(ids) {
 // ── 행동 ──
 // 떠오르는 글자. 떠 있는 다른 글자와 겹치지 않는 자리를 위로, 판 위쪽이 막히면 아래로 찾아 둔다.
 function pop(u, s, c) {
-  if (FAST) return; s = String(s); const w = tw(s, FB) + 4, [x0, y0] = scr(u.x, u.y), cx = v => clamp(v, w / 2 + 2, W - w / 2 - 2), top = B.oy + 1, y1 = Math.max(top, Math.round(y0 - 24 * u.scale - 9)), up = B.fx.filter(e => e.k === 'pop' && !e.dead);
+  s = String(s); if (FAST || s === '+0' || s === 'MP +0') return; const w = tw(s, FB) + 4, [x0, y0] = scr(u.x, u.y), cx = v => clamp(v, w / 2 + 2, W - w / 2 - 2), top = B.oy + 1, y1 = Math.max(top, Math.round(y0 - 24 * u.scale - 9)), up = B.fx.filter(e => e.k === 'pop' && !e.dead);
   const free = (x, q, r = 0) => !up.some(e => Math.abs(e.x - x) < (e.w + w) / 2 && q + r > e.y - 13 && q < e.y + 13 + (e.t < .18 ? e.rise : 0)); let x = cx(x0), y = null;
   for (const dx of [0, 24, -24, 48, -48]) { const X = cx(x0 + dx); for (let q = y1; q >= top && y == null; q--) if (free(X, q)) y = q; for (let q = y1 + 1; q < H - 16 && y == null; q++) if (free(X, q)) y = q; if (y != null) { x = X; break; } }
   if (y == null) y = y1; B.fx.push({ k: 'pop', u, s, c, t: 0, d: .8, x, y, w, rise: y === y1 && y1 - 13 >= top && free(x, y, 9) ? 9 : 0 });
@@ -152,13 +152,38 @@ async function walk(u, c) {
   const p = []; for (let q = c; q.p; q = q.p) p.unshift(q);
   for (const s of p) { u.dir = dirTo(u, s); const a = u.x, b = u.y; u.x = s.x; u.y = s.y; if (!FAST) { Snd.fx('step'); await anim(95, t => { u.px = a + (s.x - a) * t; u.py = b + (s.y - b) * t; u.wk = 1; }); } u.px = u.x; u.py = u.y; } u.wk = 0;
 }
+// 스킬이 닿는 칸
+function areaCells(u, s, c) {
+  const S = new Set(), o = s.area === 'around' ? u : c, r = s.area === 'aoe' || s.area === 'around' ? s.rad : 0;
+  for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) if (s.area === 'all' || dist({ x, y }, o) <= r) S.add(x + y * BW); return S;
+}
+const aimCol = (u, s) => s.kind === 'heal' || s.kind === 'buff' ? '#6af09a' : u.side ? '#ff4a4a' : '#ffb03a';
+// 영향권: 칸을 옅게 칠하고 바깥 테두리만 두른다. p(0~1)는 가운데부터 퍼지는 정도
+function drawArea(S, col, a, o, p = 1) {
+  const on = (x, y) => inB(x, y) && S.has(x + y * BW), far = p * (BW + BH), near = (x, y) => !o || dist({ x, y }, o) <= far;
+  for (const k of S) {
+    const x = k % BW, y = Math.floor(k / BW), X = B.ox + x * C, Y = B.oy + y * C; if (!near(x, y)) continue; g.globalAlpha = a; g.fillStyle = col; g.fillRect(X, Y, C, C); g.globalAlpha = Math.min(1, a * 2.4);
+    for (const [dx, dy, q, w, h] of [[-1, 0, [0, 0], 2, C], [1, 0, [C - 2, 0], 2, C], [0, -1, [0, 0], C, 2], [0, 1, [0, C - 2], C, 2]]) if (!on(x + dx, y + dy)) g.fillRect(X + q[0], Y + q[1], w, h);
+  } g.globalAlpha = 1;
+}
+const SHOUT = { rian: ['#5a8ae0', 'cry0'], sera: ['#a86ae0', 'cry1'], dorn: ['#d0702a', 'cry2'], pio: ['#3a9a5a', 'cry3'] };
+function drawShout() {
+  const h = B.shout, p = Math.min(1, (now - h.t) / 130 * SPEED), [x0, y0] = scr(h.u.px, h.u.py), w = Math.round(tw(h.s, FB)) + 16, top = y0 - tall(h.u) - 25, up = top >= B.oy - 2, y = Math.round((up ? top : y0 + 9) + (1 - p) * (up ? 6 : -6)), x = Math.round(clamp(x0 - w / 2, 3, W - w - 3)), tx = Math.round(clamp(x0, x + 7, x + w - 7)); g.globalAlpha = p;
+  g.fillStyle = '#1a1028'; g.fillRect(x + 1, y - 1, w - 2, 20); g.fillRect(x - 1, y + 1, w + 2, 16); g.fillStyle = h.c; g.fillRect(x + 1, y, w - 2, 18); g.fillRect(x, y + 1, w, 16); g.fillStyle = '#fffaf0'; g.fillRect(x + 2, y + 2, w - 4, 14);
+  for (let i = 0; i < 5; i++) { const Y = up ? y + 17 + i : y - i; g.fillStyle = '#1a1028'; g.fillRect(tx - 6 + i, Y, 12 - i * 2, 1); if (i < 4) { g.fillStyle = i < 1 ? '#fffaf0' : h.c; g.fillRect(tx - 4 + i, Y, 8 - i * 2, 1); } }
+  txt(h.s, x + w / 2, y + 4, h.d, { al: 'center', f: FB, sh: 0 }); g.globalAlpha = 1;
+}
 const tall = u => (SPR[u.s].kind === 'person' ? SPR[u.s].vh * PSC : SPR[u.s].h) * u.scale;
 async function act(u, s, c) {
   u.did = 1;
   const ts = targets(u, s, c); u.mp -= s.mp; if (ts[0] && ts[0] !== u && !(s.area === 'around' || s.area === 'all')) u.dir = dirTo(u, s.area === 'aoe' ? c : ts[0]);
-  if (!s.basic) { B.msg = `${u.n}: ${s.n}`; }
+  if (!s.basic) {
+    B.msg = `${u.n}: ${s.n}`;
+    if (!FAST) { const [col, cry] = SHOUT[u.s] || ['#c8404a', 'cry4']; B.shout = { u, s: s.n.replace(/ Lv\d$/, '') + '!', c: col, d: u.side ? '#8a1a2a' : '#2a1a4a', t: now }; B.aim = { S: areaCells(u, s, c), c: s.area === 'around' ? u : c, col: aimCol(u, s), all: s.area === 'all', ts, p: 0 }; Snd.fx(cry); await anim(260, p => { if (B.aim) B.aim.p = p; }); await wait(s.area ? 420 : 260); }
+  }
   if (!FAST) { const v = DV[u.dir]; if (s.kind === 'phys' && s.fx !== 'arrow' && !s.far) { await anim(110, p => { u.lx = -v[0] * 3 * p; u.ly = -v[1] * 3 * p; }); u.atkT = now + 420 / SPEED; await anim(70, p => { u.lx = v[0] * 9 * p; u.ly = v[1] * 9 * p; }); } else { u.atkT = now + 620 / SPEED; Snd.fx('buff'); const [x, y] = scr(u.x, u.y); if (!s.basic) for (let i = 0; i < 12; i++) spark(x + rnd(-10, 10), y - rnd(0, 6), 1, ['#ffe08a', '#bfe6ff'], { v: 6, up: -40, l: .7 }); await anim(s.basic ? 120 : 300, p => { u.lift = Math.sin(p * 3.14) * 4; }); } await playFx(u, s, c, ts); }
   if (!FAST && s.rank >= 3 && s.kind !== 'buff') for (const t of ts) { const [x, y] = scr(t.x, t.y); spark(x, y - 9, 8 + s.rank * 3, ['#ffe98a', '#fff', '#bfe6ff'], { v: 60 + s.rank * 12, l: .8 }); } // 자란 스킬은 별빛이 더 튄다
+  B.shout = null; if (B.aim) B.aim.out = now;
   for (let h = 0; h < (s.hits || 1); h++) {
     const js = [];
     for (const t of ts) {
@@ -174,7 +199,7 @@ async function act(u, s, c) {
     }
     await Promise.all(js);
   }
-  if (!FAST) { await anim(90, p => { u.lx = (u.lx || 0) * (1 - p); u.ly = (u.ly || 0) * (1 - p); }); u.lx = u.ly = u.lift = 0; await wait(s.kind === 'heal' || s.kind === 'buff' ? 480 : 160); } B.msg = '';
+  if (!FAST) { await anim(90, p => { u.lx = (u.lx || 0) * (1 - p); u.ly = (u.ly || 0) * (1 - p); }); u.lx = u.ly = u.lift = 0; await wait(s.kind === 'heal' || s.kind === 'buff' ? 480 : 160); } B.msg = ''; B.aim = null;
 }
 async function playFx(u, s, c, ts) {
   const [ux, uy] = scr(u.x, u.y), one = s.area === 'aoe' ? [c] : ts, ps = one.map(t => scr(t.x, t.y)); if (!ps.length) return;
@@ -295,7 +320,8 @@ function drawBattle() {
   if (B.mark) for (const k of B.mark.cells) { const X = k % BW, Y = Math.floor(k / BW); cell(X, Y, '#ff1a2a', .5 + Math.sin(now / 130) * .16); g.strokeStyle = '#ffd0a0'; g.lineWidth = 1; g.strokeRect(B.ox + X * C + 1.5, B.oy + Y * C + 1.5, C - 3, C - 3); }
   const h = B.hi;
   if (h && h.range) for (const k of h.range) cell(k % BW, Math.floor(k / BW), h.col, .3 + Math.sin(now / 250) * .07);
-  let tg = []; if (h && h.s) { tg = targets(h.u, h.s, B.sel); if (h.s.area === 'aoe' || h.s.area === 'around') for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) if (dist({ x, y }, h.s.area === 'around' ? h.u : B.sel) <= h.s.rad) cell(x, y, h.col, .45); }
+  let tg = []; if (h && h.s) { tg = targets(h.u, h.s, B.sel); if (h.s.area) drawArea(areaCells(h.u, h.s, B.sel), aimCol(h.u, h.s), .34 + Math.sin(now / 160) * .08); }
+  if (B.aim) { const m = B.aim, a = m.out ? .3 * Math.max(0, 1 - (now - m.out) / 350) : .34 + Math.sin(now / 90) * .1; if (a > 0) { drawArea(m.S, m.col, m.all ? a * .6 : a, m.c, m.p); if (!m.out) for (const t of m.all || !m.S.size ? m.ts : [m.c]) frame(t.x, t.y, '#fff3b0'); } }
   if (B.cur && !B.cur.side && B.cur.hp > 0) { g.strokeStyle = '#ffe08a'; g.lineWidth = 1; g.beginPath(); const [x, y] = scr(B.cur.px, B.cur.py); g.ellipse(x, y - 1, 10 + Math.sin(now / 200), 4, 0, 0, 7); g.stroke(); }
   if (B.sel) frame(B.sel.x, B.sel.y, '#fff3b0');
   const ds = [...B.obs.map(o => ({ y: o.y, o })), ...B.u.filter(u => u.hp > 0 || (u.fade > 0 && u.fade < 1)).map(u => ({ y: u.py + .1, u }))].sort((a, b) => a.y - b.y);
@@ -308,7 +334,7 @@ function drawBattle() {
     if (u.hp > 0) { const bw = u.boss ? 30 : 18; bar(x - bw / 2, y + 1, bw, u.hp, u.max, u.side ? '#e8504a' : hpc(u), 3); let i = 0; for (const [k, c] of [['poison', '#b05ae0'], ['stun', '#ffe08a'], ['atkUp', '#ff8a4a'], ['defUp', '#5aa8ff'], ['guard', '#8ac8ff']]) if (u.st[k]) { g.fillStyle = '#120a1e'; g.fillRect(x - 10 + i * 5, y - tall(u) - 4, 4, 4); g.fillStyle = c; g.fillRect(x - 9 + i * 5, y - tall(u) - 3, 2, 2); i++; } }
   }
   if (h && h.s && tg.length) for (const t of tg) { const [x, y] = scr(t.x, t.y); curs(x - 3, y - tall(t) - 12); }
-  drawFx();
+  drawFx(); if (B.shout) drawShout();
   // 위: 차례
   box(2, 1, W - 4, Math.max(18, oy - 3)); let x = 8; const yy = 1 + (Math.max(18, oy - 3) - 14) / 2;
   if (B.msg) txt(B.msg, W / 2, yy + 1, '#ffe08a', { al: 'center' });
