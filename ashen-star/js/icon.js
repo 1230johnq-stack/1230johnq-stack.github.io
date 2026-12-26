@@ -49,4 +49,4 @@ const ITEMPIC = {};
   };
   const b = buildObjects; buildObjects = () => { b(); for (const k in IT) { const p = new Px(16, 16), f = D[k] || (typeof FISH !== 'undefined' && FISH[k] && fishP(FISH[k][9])); if (!f) continue; f(p); ITEMPIC[k] = p.outline().cv(); } };
 }
-const itemPic = (id, x, y, s = 1) => { const c = ITEMPIC[id]; if (c) { g.imageSmoothingEnabled = false; g.drawImage(c, Math.round(x), Math.round(y), 16 * s, 16 * s); } };
+function itemPic(id, x, y, s = 1) { const c = ITEMPIC[id]; if (c) { g.imageSmoothingEnabled = false; g.drawImage(c, Math.round(x), Math.round(y), 16 * s, 16 * s); } }

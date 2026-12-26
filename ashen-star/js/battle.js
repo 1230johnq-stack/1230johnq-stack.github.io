@@ -110,7 +110,13 @@ async function reward(ids) {
 }
 
 // ── 행동 ──
-const pop = (u, s, c, big) => { if (!FAST) B.fx.push({ k: 'pop', u, s: String(s), c, t: 0, d: .8, big }); };
+// 떠오르는 글자. 떠 있는 다른 글자와 겹치지 않는 자리를 위로, 판 위쪽이 막히면 아래로 찾아 둔다.
+function pop(u, s, c) {
+  if (FAST) return; s = String(s); const w = tw(s, FB) + 4, [x0, y0] = scr(u.x, u.y), cx = v => clamp(v, w / 2 + 2, W - w / 2 - 2), top = B.oy + 1, y1 = Math.max(top, Math.round(y0 - 24 * u.scale - 9)), up = B.fx.filter(e => e.k === 'pop' && !e.dead);
+  const free = (x, q, r = 0) => !up.some(e => Math.abs(e.x - x) < (e.w + w) / 2 && q + r > e.y - 13 && q < e.y + 13 + (e.t < .18 ? e.rise : 0)); let x = cx(x0), y = null;
+  for (const dx of [0, 24, -24, 48, -48]) { const X = cx(x0 + dx); for (let q = y1; q >= top && y == null; q--) if (free(X, q)) y = q; for (let q = y1 + 1; q < H - 16 && y == null; q++) if (free(X, q)) y = q; if (y != null) { x = X; break; } }
+  if (y == null) y = y1; B.fx.push({ k: 'pop', u, s, c, t: 0, d: .8, x, y, w, rise: y === y1 && y1 - 13 >= top && free(x, y, 9) ? 9 : 0 });
+}
 async function hurt(u, d, c = '#fff', big) {
   u.hp = clamp(u.hp - d, 0, u.max); pop(u, d, c, big);
   if (!FAST) { const [x, y] = scr(u.x, u.y); spark(x, y - 10, 8, ['#fff', '#ffd75a', c], { v: 70, l: .4 }); if (big) shakeT = .22; await anim(240, p => { u.hit = p < 1 ? 1 - p : 0; }); }
@@ -132,8 +138,8 @@ async function act(u, s, c) {
       if (s.kind === 'buff') { t.st[s.st] = s.turns + (t === u ? 1 : 0); pop(t, s.st === 'atkUp' ? '공격 강화' : '방어 강화', '#ffe08a'); continue; }
       let v = dmg(u, t, s) / (s.hits || 1) * rnd(.92, 1.08); const crit = s.kind === 'phys' && Math.random() < (u.side ? .05 : .1), wk = s.el && t.weak === s.el; if (crit) v *= 1.5; v = Math.max(1, Math.round(v));
       const f = s.kind === 'phys' ? facing(u, t) : 1; Snd.fx(crit || f > 1.3 ? 'crit' : 'hit');
-      if (!FAST && h === 0) { if (crit) pop(t, '치명타!', '#ff9a5a'); else if (f > 1.3) pop(t, '배후!', '#ffb86a'); else if (wk) pop(t, '약점!', '#ffb86a'); }
       js.push(hurt(t, v, u.side ? '#ff8a7a' : '#fff', crit || f > 1.3 || wk).then(() => { if (t.hp > 0 && s.st && Math.random() < s.ch * (t.boss ? .35 : 1)) { t.st[s.st] = s.turns; pop(t, s.st === 'poison' ? '중독' : '기절', '#c77af0'); } }));
+      if (!FAST && h === 0) { if (crit) pop(t, '치명타!', '#ff9a5a'); else if (f > 1.3) pop(t, '배후!', '#ffb86a'); else if (wk) pop(t, '약점!', '#ffb86a'); }
       if (s.drain) { u.hp = Math.min(u.max, u.hp + v); pop(u, '+' + v, '#7af09a'); }
       if (s.steal) { const q = Math.round(rnd(4, 9) + t.lv * 2.2); B.stole += q; pop(u, '은화 ' + q, '#ffe08a'); }
     }
@@ -257,14 +263,14 @@ function drawBattle() {
   const by = oy + BH * C + 4, full = H - by - 2, rows = full >= 104, bh = rows ? 32 : full; box(2, by, W - 4, bh);
   if (rows) { const y0 = by + bh + 2, w1 = (W - 4) / 2; const hs = B.u.filter(u => !u.side); const ph = Math.floor((H - y0 - 2) / 2); hs.forEach((u, i) => { const X = 2 + (i % 2) * w1, Y = y0 + (i >> 1) * ph; box(X, Y, w1, ph); g.save(); g.beginPath(); g.rect(X + 4, Y + 4, 26, ph - 8); g.clip(); g.fillStyle = u === B.cur ? '#c9a24a' : '#6d78b4'; g.fillRect(X + 4, Y + 4, 26, ph - 8); if (u.hp <= 0) g.globalAlpha = .35; g.drawImage(FACE[u.s], X - 2, Y + (ph - 40) / 2 + 2, 38, 38); g.restore(); txt(u.n, X + 34, Y + 5, u.hp > 0 ? '#ffe08a' : '#a8707a', { f: F9 }); txt(`${u.hp}/${u.max}`, X + w1 - 6, Y + 5, '#fff', { f: F9, al: 'right' }); bar(X + 34, Y + 18, w1 - 41, u.hp, u.max, hpc(u)); bar(X + 34, Y + 24, w1 - 41, u.mp, u.mmax, '#5aa8ff'); }); }
   const f = B.sel && at(B.sel.x, B.sel.y), sh = h && h.s && tg.length ? tg.find(t => t === f) || tg[0] : f || (B.cur && B.cur.hp > 0 ? B.cur : alive(0)[0]); if (!sh) return;
-  const cy = by + Math.max(4, (bh - 20) / 2 - 2); txt(sh.n, 10, cy, sh.side ? '#ffb0a0' : '#ffe08a', { f: FB }); txt(`Lv${sh.lv}`, 10, cy + 12, '#cfe0ff', { f: F9 }); if (sh.weak) txt('약점 ' + EL[sh.weak], 44, cy + 12, '#ffb86a', { f: F9 });
+  const cy = by + Math.max(4, (bh - 20) / 2 - 2); txt(sh.n, 10, cy, sh.side ? '#ffb0a0' : '#ffe08a', { f: tw(sh.n, FB) > W / 2 - 28 ? F9 : FB }); txt(`Lv${sh.lv}`, 10, cy + 12, '#cfe0ff', { f: F9 }); if (sh.weak) txt('약점 ' + EL[sh.weak], 44, cy + 12, '#ffb86a', { f: F9 });
   bar(W / 2 - 14, cy + 2, 60, sh.hp, sh.max, sh.side ? '#e8504a' : hpc(sh), 6); txt(`${sh.hp}/${sh.max}`, W / 2 + 50, cy, '#fff', { f: F9 });
   if (h && h.s && sh.side !== undefined && h.s.kind !== 'buff') { const d = dmg(h.u, sh, h.s), fc = h.s.kind === 'phys' ? facing(h.u, sh) : 1; txt((h.s.kind === 'heal' ? '예상 회복 ' : '예상 피해 ') + d + (fc > 1.3 ? ' 배후' : fc > 1 ? ' 측면' : ''), W / 2 - 14, cy + 11, '#ffe08a', { f: F9 }); }
   else if (!sh.side) { bar(W / 2 - 14, cy + 13, 60, sh.mp, sh.mmax, '#5aa8ff', 6); txt(`${sh.mp}/${sh.mmax}`, W / 2 + 50, cy + 11, '#fff', { f: F9 }); }
 }
 function drawFx() {
   for (const e of B.fx) {
-    const p = e.p; if (e.k === 'pop') { const [x, y] = scr(e.u.x, e.u.y), q = B.fx.filter(z => z.k === 'pop' && z.u === e.u && z.t > e.t).length, u = Math.min(1, e.t / .18); txt(e.s, clamp(x, 20, W - 20), y - 24 * e.u.scale - Math.sin(u * 1.57) * 9 - q * 12, e.c, { al: 'center', f: FB, ol: 1, sh: '#1b0f26' }); continue; }
+    const p = e.p; if (e.k === 'pop') { const u = Math.min(1, e.t / .18); txt(e.s, e.x, e.y + (1 - Math.sin(u * 1.57)) * e.rise, e.c, { al: 'center', f: FB, ol: 1, sh: '#1b0f26' }); continue; }
     if (e.k === 'arc') { const a0 = [1.57, 3.14, 0, -1.57][e.dir]; g.strokeStyle = e.c; g.globalAlpha = 1 - p * .6; g.lineWidth = 4 * (1 - p) + 1; g.beginPath(); g.arc(e.x, e.y, e.r, a0 - 1.5 + p * .6, a0 - 1.5 + p * 3); g.stroke(); g.globalAlpha = 1; }
     if (e.k === 'arrow') { const x = e.x0 + (e.x - e.x0) * p, y = e.y0 + (e.y - e.y0) * p, d = Math.hypot(e.x - e.x0, e.y - e.y0) || 1, ux = (e.x - e.x0) / d, uy = (e.y - e.y0) / d; g.strokeStyle = '#e8d9a8'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - ux * 11, y - uy * 11); g.lineTo(x, y); g.stroke(); g.fillStyle = '#fff'; g.fillRect(x - 1, y - 1, 3, 3); }
     if (e.k === 'ball') { const x = e.x0 + (e.x - e.x0) * p, y = e.y0 + (e.y - e.y0) * p - Math.sin(p * 3.14) * 12; e.c.forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, 6 - i * 2, 0, 7); g.fill(); }); spark(x, y, 1, e.c, { v: 12, l: .4 }); }

@@ -75,7 +75,7 @@ const narr = s => say('', s);
 
 // ── 목록 ── items: [{t, r, off, c}] → 고른 번호, 취소 -1
 function menu(items, o = {}) {
-  const rh = o.rh || 17, w = o.w || Math.max(64, ...items.map(i => tw(i.t) + (i.r ? tw(i.r) + 16 : 0) + (i.ic != null ? 53 : 34))), max = o.max || Math.floor((H - 40) / rh), n = Math.min(items.length, max), th = o.title ? 17 : 0, h = n * rh + 13 + th;
+  const rh = o.rh || 17, w = Math.min(W - 6, Math.max(o.w || 64, ...items.map(i => o.w ? (i.r ? tw(i.t) + tw(i.r, F9) + (i.ic != null ? 54 : 36) : 0) : tw(i.t) + (i.r ? tw(i.r) + 16 : 0) + (i.ic != null ? 53 : 34)))), max = o.max || Math.floor((H - 40) / rh), n = Math.min(items.length, max), th = o.title ? 17 : 0, h = n * rh + 13 + th;
   const x = clamp(o.x ?? (W - w) / 2, 3, W - w - 3), y = clamp(o.y ?? (H - h) / 2, 3, H - h - 3);
   let i = clamp(o.sel || 0, 0, items.length - 1), off = clamp(i - n + 1, 0, 99);
   return new Promise(res => {
@@ -89,7 +89,8 @@ function menu(items, o = {}) {
           const it = items[q + off], yy = y + 7 + th + q * rh; if (!it) continue;
           if (q + off === i) { g.fillStyle = 'rgba(255,224,138,.16)'; g.fillRect(x + 5, yy - 2, w - 10, rh - 1); curs(x + 8, yy + 2); }
           const ix = it.ic != null ? 38 : 20; if (it.ic) itemPic(it.ic, x + 18, yy - 2);
-          txt(it.t, x + ix, yy + 1, it.off ? '#8a86a8' : it.c || '#fdf6e3'); if (it.r) txt(it.r, x + w - 10, yy + 1, it.off ? '#8a86a8' : it.rc || '#cfe0ff', { al: 'right', f: it.ic != null && ix + tw(it.t) + tw(it.r) + 14 > w ? F9 : F11 });
+          const rs = it.r && ix + tw(it.t) + tw(it.r) + 14 > w, ts = rs && ix + tw(it.t) + tw(it.r, F9) + 14 > w; // 자리가 모자라면 오른쪽 글자, 그다음 이름을 작게
+          txt(it.t, x + ix, yy + 1, it.off ? '#8a86a8' : it.c || '#fdf6e3', { f: ts ? F9 : F11 }); if (it.r) txt(it.r, x + w - 10, yy + 1, it.off ? '#8a86a8' : it.rc || '#cfe0ff', { al: 'right', f: rs ? F9 : F11 });
         }
         if (off > 0) txt('▲', x + w - 14, y - 1, '#ffd75a', { f: F9 }); if (off + n < items.length) txt('▼', x + w - 14, y + h - 9, '#ffd75a', { f: F9 });
         o.info && o.info(i, x, y, w, h);
