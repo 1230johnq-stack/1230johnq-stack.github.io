@@ -4,8 +4,9 @@
 
 - `index.html`, `js/`: 게임 본체 (외부 라이브러리 없음)
 - `js/story.js` 지도와 대사 · `js/data.js` 능력치, 스킬, 장비 · `js/battle.js` 전투 · `js/gfx.js` 그림 · `js/audio.js` 음악
+- 2부(4~6장, 별의 탑)는 `js/story2.js` · `js/data2.js` · `js/gfx2.js`
 - `app/`: iOS 앱 (Capacitor)
-- `test/playthrough.js`: 봇이 처음부터 엔딩까지 완주 · `test/scenes.js`: 모든 장면을 화면에서 재생
+- `test/playthrough.js`: 봇이 처음부터 엔딩까지 완주 · `test/playthrough2.js`: 2부와 별의 탑 완주 · `test/gates.js`: 문을 돌아갈 수 없는지 · `test/scenes.js`: 모든 장면을 화면에서 재생
 
 ## App Store에 올리기 (맥 필요)
 
@@ -15,6 +16,6 @@
 4. 개인정보 처리방침 주소: main에 합치면 `/ashen-star/privacy/`. 앱 개인정보 항목은 「데이터를 수집하지 않음」.
 5. Product → Archive로 올리고 TestFlight에서 구매와 「이전 구매 내역 불러오기」를 시험한 뒤 심사를 낸다. 첫 앱 내 구입은 앱 버전과 함께 제출한다.
 
-웹에서는 결제 없이 2장이 열린다(시험용). 공개 웹판을 둘 때는 `js/state.js` 의 `Native.buy` 를 앱 안내로 바꾼다.
+웹에서는 결제 없이 2장부터 열린다(시험용). 공개 웹판을 둘 때는 `js/state.js` 의 `Native.buy` 를 앱 안내로 바꾼다.
 
 글꼴: Galmuri (SIL Open Font License, `assets/OFL-Galmuri.txt`).

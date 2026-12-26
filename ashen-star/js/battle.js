@@ -6,7 +6,7 @@ const dirTo = (a, b) => { const x = b.x - a.x, y = b.y - a.y; return Math.abs(x)
 const dist = (a, b) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 let B = null;
 function foe(id, x, y) {
-  const e = EN[id], l = e.lv, m = k => e[k] ?? 1;
+  const e = EN[id], l = B.lvl || e.lv, m = k => e[k] ?? 1;
   const max = Math.round((17 + l * 9) * m('hp'));
   return { side: 1, id, n: e.n, s: e.s, lv: l, x, y, dir: 1, hp: max, max, mp: 999, atk: Math.round((7 + l * 2.9) * m('atk')), def: Math.round((3 + l * 1.75) * m('def')), mag: Math.round((6 + l * 2.7) * (e.mag ?? .5)), res: Math.round(3 + l * 1.2), spd: (6 + l * .55) * m('spd'), mov: e.mov || 4, r: e.r || [1, 1], fx: e.fx || 'slash', sk: e.sk || [], fly: e.fly, boss: e.boss, scale: e.scale || 1, weak: e.weak, st: {} };
 }
@@ -43,7 +43,7 @@ function centers(u, s, from = u) {
 const scr = (x, y) => [B.ox + x * C + C / 2, B.oy + y * C + C - 3];
 
 // ── 배경 ──
-const ARENA = { grass: ['g', ['bush', 'rock', 'tree']], road: ['g', ['bush', 'rock']], tower: ['t', ['crate', 'barrel', 'rockM']], canyon: ['s', ['rockR', 'rockR', 'dead']], mine: ['m', ['rockM', 'crystalOff', 'crate']], snow: ['n', ['rockS', 'pineS', 'rockS']], temple: ['t', ['pillar', 'rockM', 'grave']], altar: ['t', ['pillar', 'torch']] };
+const ARENA = { grass: ['g', ['bush', 'rock', 'tree']], road: ['g', ['bush', 'rock']], tower: ['t', ['crate', 'barrel', 'rockM']], canyon: ['s', ['rockR', 'rockR', 'dead']], mine: ['m', ['rockM', 'crystalOff', 'crate']], snow: ['n', ['rockS', 'pineS', 'rockS']], temple: ['t', ['pillar', 'rockM', 'grave']], altar: ['t', ['pillar', 'torch']], isle: ['e', ['rock', 'bush', 'rock']], lib: ['f', ['barrel', 'crate', 'pillar']], desert: ['a', ['cact', 'glassy', 'rockR']], hourglass: ['h', ['pillar', 'glassy', 'rockR']], void: ['z', ['crystal', 'crystalOff', 'pillar']] };
 function arena(kind, seed) {
   const [gr, obs] = ARENA[kind], R = seeded(seed), c = mkCanvas(BW * C, BH * C), k = c.getContext('2d'); B.ob = {}; B.obs = [];
   for (let y = 0; y < BH * C; y += T) for (let x = 0; x < BW * C; x += T) paintGround(k, gr, x, y, R);
@@ -56,9 +56,9 @@ function arena(kind, seed) {
 async function battle(ids, kind = 'grass', o = {}) {
   const prevMusic = o.prev ?? Snd.cur, snap = JSON.stringify(G);
   if (!FAST) { Snd.fx('alert'); Snd.play(o.boss ? 'boss' : 'battle'); for (let i = 0; i < 3; i++) { fadeC = '#fff6d8'; await fade(.7, 70); await fade(0, 70); } fadeC = '#0a0612'; await fade(1, 160); }
-  B = { u: [], fx: [], round: 0, q: [], msg: '', boss: o.boss, over: 0, auto: !!opt.auto || FAST, stole: 0, inv0: 1 };
+  B = { u: [], fx: [], round: 0, q: [], msg: '', boss: o.boss, lvl: o.lvl, over: 0, auto: !!opt.auto || FAST, stole: 0, inv0: 1 };
   arena(kind, o.boss ? 77 : Math.floor(Math.random() * 1e6));
-  const ap = [[1, 3], [0, 4], [1, 5], [0, 2]], ep = o.boss ? [[ids[0] === 'king' ? 6 : 7, 3], [6, 1], [6, 6], [8, 5], [8, 1]] : [[7, 3], [7, 5], [8, 2], [8, 6], [6, 4]];
+  const ap = [[1, 3], [0, 4], [1, 5], [0, 2]], ep = o.boss ? [[['king', 'void', 'void2'].includes(ids[0]) ? 6 : 7, 3], [6, 1], [6, 6], [8, 5], [8, 1]] : [[7, 3], [7, 5], [8, 2], [8, 6], [6, 4]];
   G.party.forEach((h, i) => { if (h.hp > 0 || o.boss) { if (h.hp <= 0) h.hp = 1; B.u.push(ally(h, ...ap[i])); } });
   ids.forEach((id, i) => B.u.push(foe(id, ...ep[i])));
   const cnt = {}; for (const u of B.u) if (u.side && ids.filter(i => i === u.id).length > 1) { cnt[u.id] = (cnt[u.id] || 0) + 1; u.n += ' ' + 'ABCDE'[cnt[u.id] - 1]; }
@@ -98,10 +98,10 @@ async function battle(ids, kind = 'grass', o = {}) {
 class Restart extends Error { }
 
 async function reward(ids) {
-  const e = ids.map(i => EN[i]), xp = e.reduce((s, x) => s + Math.round((7 + x.lv * 4.2) * (x.boss ? 4 : 1)), 0), gold = e.reduce((s, x) => s + Math.round((5 + x.lv * 3) * (x.boss ? 6 : 1) * rnd(.85, 1.15)), 0) + B.stole;
+  const e = ids.map(i => ({ ...EN[i], lv: B.lvl || EN[i].lv })), xp = e.reduce((s, x) => s + Math.round((7 + x.lv * 4.2) * (x.boss ? 4 : 1)), 0), gold = e.reduce((s, x) => s + Math.round((5 + x.lv * 3) * (x.boss ? 6 : 1) * rnd(.85, 1.15)), 0) + B.stole;
   G.gold += gold; const ups = [];
-  const drops = {}; for (const x of e) if (Math.random() < .22) { const d = pick(x.lv < 7 ? ['herb', 'herb', 'anti'] : x.lv < 13 ? ['herb', 'herb2', 'dew'] : ['herb2', 'dew', 'feather']); drops[d] = (drops[d] || 0) + 1; give(d); }
-  for (const h of G.party) { const dead = h.hp <= 0; h.exp += dead ? Math.round(xp / 2) : xp; while (h.lv < 30 && h.exp >= needExp(h.lv)) { h.exp -= needExp(h.lv); const a = stat(h); h.lv++; const b = stat(h); if (!dead) { h.hp += b.max - a.max; h.mp += b.mmax - a.mmax; } ups.push([h, HERO[h.id].sk.filter(s => s[0] === h.lv).map(s => s[1])]); } }
+  const drops = {}; for (const x of e) if (Math.random() < .22) { const d = pick(x.lv < 7 ? ['herb', 'herb', 'anti'] : x.lv < 13 ? ['herb', 'herb2', 'dew'] : x.lv < 23 ? ['herb2', 'dew', 'feather'] : ['herb3', 'dew2', 'feather']); drops[d] = (drops[d] || 0) + 1; give(d); }
+  for (const h of G.party) { const dead = h.hp <= 0; h.exp += dead ? Math.round(xp / 2) : xp; while (h.lv < 50 && h.exp >= needExp(h.lv)) { h.exp -= needExp(h.lv); const a = stat(h); h.lv++; const b = stat(h); if (!dead) { h.hp += b.max - a.max; h.mp += b.mmax - a.mmax; } ups.push([h, HERO[h.id].sk.filter(s => s[0] === h.lv).map(s => s[1])]); } }
   if (FAST) return;
   Snd.play(''); Snd.fx('win'); await wait(500);
   const l = [`경험치 ${xp}   은화 ${gold}닢`, ...Object.entries(drops).map(([k, n]) => `「${IT[k].n}」 ${n}개`)];
@@ -176,7 +176,7 @@ function plan(u) {
 async function aiTurn(u) {
   await wait(140);
   if (!u.side) { const down = B.u.find(x => !x.side && x.hp <= 0), low = alive(0).find(x => x.hp / x.max < .35 && dist(x, u) <= 3); // 자동 전투도 도구를 쓴다
-    if (down && has('feather')) return useItem(u, 'feather', down); const it = has('herb2') ? 'herb2' : has('herb') ? 'herb' : null; if (low && it && !(u.s === 'sera' && u.mp >= 4)) return useItem(u, it, low); if (u.s === 'sera' && u.mp < 4 && has('dew')) return useItem(u, 'dew', u); }
+    if (down && has('feather')) return useItem(u, 'feather', down); const it = has('herb3') ? 'herb3' : has('herb2') ? 'herb2' : has('herb') ? 'herb' : null; if (low && it && !(u.s === 'sera' && u.mp >= 4)) return useItem(u, it, low); if (u.s === 'sera' && u.mp < 4 && has('dew')) return useItem(u, 'dew', u); }
   const p = plan(u); if (p.c && p.c.d) await walk(u, p.c); if (p.s) await act(u, p.s, p.t); else await wait(80);
 }
 async function useItem(u, id, t) {

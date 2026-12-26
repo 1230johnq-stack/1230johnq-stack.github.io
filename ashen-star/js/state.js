@@ -69,15 +69,15 @@ const Native = (() => {
     }
   };
 })();
-const TXT = '1장은 무료입니다. 유료 버전을 구매하면 2장과 3장이 열립니다. 새로운 동료 도른과 피오를 만나고, 잿빛 기사의 비밀을 밝혀 보세요. 한 번만 구매하면 광고 없이 끝까지 즐길 수 있습니다.';
+const TXT = '1장은 무료입니다. 유료 버전을 구매하면 2장부터 6장, 그리고 별의 탑까지 모두 열립니다. 새로운 동료 도른과 피오를 만나고, 잿빛 기사의 비밀을 밝혀 보세요. 한 번만 구매하면 광고 없이 끝까지 즐길 수 있습니다.';
 async function paywall() {
   if (Native.full() || FAST) return true;
   for (; ;) {
     const L = wrap(TXT, W - 40), bh = 100 + L.length * 14, y = Math.max(4, Math.floor((H - bh - 74) / 2));
     const under = () => { g.fillStyle = 'rgba(10,6,18,.8)'; g.fillRect(0, 0, W, H); box(8, y, W - 16, bh); txt('이야기는 계속된다', W / 2, y + 10, '#ffe08a', { f: FB, al: 'center' }); ['dorn', 'pio', 'yura'].forEach((f, i) => g.drawImage(FACE[f], W / 2 - 88 + i * 60, y + 26)); L.forEach((s, i) => txt(s, 20, y + 88 + i * 14)); };
     const r = await menu([{ t: '유료 버전 구매하기', r: Native.on ? Native.price : '시험판 무료' }, { t: '이전 구매 내역 불러오기' }, { t: '나중에' }], { y: y + bh + 4, w: W - 16, under });
-    if (r === 0) { const s = await Native.buy(); if (s === 'ok') { Snd.fx('lamp'); await notice('구매가 완료되었습니다. 이제 2장과 3장을 즐길 수 있습니다. 고맙습니다!'); return true; } if (s === 'fail') await notice('구매가 완료되지 않았습니다. 잠시 후 다시 시도해 주세요.'); }
-    else if (r === 1) { if (await Native.restore()) { await notice('이전 구매를 확인했습니다. 2장과 3장이 열렸습니다.'); return true; } await notice('이전에 구매한 내역이 없습니다.'); }
+    if (r === 0) { const s = await Native.buy(); if (s === 'ok') { Snd.fx('lamp'); await notice('구매가 완료되었습니다. 이제 마지막 이야기까지 모두 즐길 수 있습니다. 고맙습니다!'); return true; } if (s === 'fail') await notice('구매가 완료되지 않았습니다. 잠시 후 다시 시도해 주세요.'); }
+    else if (r === 1) { if (await Native.restore()) { await notice('이전 구매를 확인했습니다. 모든 이야기가 열렸습니다.'); return true; } await notice('이전에 구매한 내역이 없습니다.'); }
     else return false;
   }
 }
