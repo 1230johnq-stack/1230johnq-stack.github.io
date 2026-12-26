@@ -191,7 +191,7 @@ async function optMenu() { let sel = 0; const pct = v => '■'.repeat(Math.round
 // ── 상점·여관 ──
 async function shop(who, stock) {
   if (FAST) return; for (; ;) {
-    const m = await ask(who, '어서 와요! 무엇을 도와드릴까요?', ['물건 사기', '물건 팔기', '나가기']); if (m === 2) return; let sel = 0;
+    const m = await ask(who, '어서 와요! 무엇을 도와드릴까요?', ['물건 사기', '물건 팔기', '나가기'], 2); if (m === 2) return; let sel = 0;
     for (; ;) {
       const l = m === 0 ? stock : Object.keys(G.inv).filter(k => IT[k].price && IT[k].t !== 'k'); if (!l.length) { await notice('팔 물건이 없다.'); break; }
       let show; const pr = k => m === 0 ? IT[k].price : Math.floor(IT[k].price / 2), under = () => { dim(); box(W - 84, 4, 80, 22); txt(G.gold + '닢', W - 14, 10, '#ffe08a', { al: 'right' }); };
@@ -202,4 +202,4 @@ async function shop(who, stock) {
     }
   }
 }
-async function inn(who, price) { if (await ask(who, `하룻밤에 은화 ${price}닢이에요. 쉬어 가시겠어요?`, ['쉰다', '괜찮아요']) !== 0) return; if (G.gold < price) return say(who, '저런, 은화가 모자라네요.'); G.gold -= price; await fade(1, 500); healAll(); save('a'); Snd.fx('heal'); await wait(700); await fade(0, 500); await say(who, '푹 쉬셨나요? 조심히 다녀오세요.'); }
+async function inn(who, price) { if (await ask(who, `하룻밤에 은화 ${price}닢이에요. 쉬어 가시겠어요?`, ['쉰다', '괜찮아요'], 1) !== 0) return; if (G.gold < price) return say(who, '저런, 은화가 모자라네요.'); G.gold -= price; await fade(1, 500); healAll(); save('a'); Snd.fx('heal'); await wait(700); await fade(0, 500); await say(who, '푹 쉬셨나요? 조심히 다녀오세요.'); }

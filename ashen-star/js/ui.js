@@ -108,14 +108,14 @@ function menu(items, o = {}) {
     });
   });
 }
-const ask = async (who, text, opts) => {
+const ask = async (who, text, opts, cancel) => { // cancel: 취소 단추를 눌렀을 때 고른 것으로 칠 번호
   if (FAST) return 0;
   let r = 0; const lay = { lines: wrap(text, W - 30).slice(0, 3) }, f = faceOf(who), nm = NAMES[who] ?? '', y = H - 66;
   r = await menu(opts.map(t => ({ t })), {
-    x: W - 8, y: y - opts.length * 17 - 16, noCancel: true, under() {
+    x: W - 8, y: y - opts.length * 17 - 16, noCancel: cancel == null, under() {
       if (f) { box(5, y - 62, 64, 66); g.fillStyle = '#6d78b4'; g.fillRect(8, y - 59, 58, 60); g.drawImage(f, 9, y - 55); }
       box(4, y, W - 8, 62); if (nm) { box(f ? 68 : 10, y - 13, tw(nm, FB) + 16, 20); txt(nm, (f ? 68 : 10) + 8, y - 9, '#ffe08a', { f: FB }); } lay.lines.forEach((s, i) => txt(s, 15, y + 11 + i * 15));
     }
-  }); return r;
+  }); return r < 0 ? cancel : r;
 };
 async function panel(draw) { if (FAST) return; await new Promise(r => { const l = push({ draw, key(k) { if (k === 'a' || k === 'b') { drop(l); r(); } }, tap() { drop(l); r(); } }); }); }
