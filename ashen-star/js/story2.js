@@ -35,7 +35,7 @@ const mustEnter = map => TALKS.some(([, m, c]) => m === map && c()); // 그 사�
 async function lampTravel() {
   if (FAST || !F('p2') || G.map === 'stower') return; const l = Object.keys(G.lamps).filter(k => k !== G.map && MAPS[k] && k !== 'stower'); if (!l.length) return;
   if (await menu([{ t: '여기 머문다' }, { t: '다른 별등으로 간다' }], { title: '별등이 속삭인다', w: 180 }) !== 1) return;
-  const r = await menu(l.map(k => ({ t: MAPS[k].n })), { title: '어디로 갈까?', w: 190 }); if (r < 0) return; const [x, y] = G.lamps[l[r]]; Snd.fx('light'); fadeC = '#fff6d8'; await fade(1, 500); loadMap(l[r], x, y + 1, 0); save('a'); await fade(0, 500); fadeC = '#0a0612';
+  const go = lampGoal(l); if (go) l.sort((a, b) => (b === go) - (a === go)); const mh = Math.round(clamp(H * .42, 96, 150)), r = await menu(l.map(k => ({ t: MAPS[k].n, mark: k === go, c: k === go ? '#ffd98a' : 0 })), { title: '어디로 갈까?', w: 190, y: 6, max: Math.floor((H - mh - 46) / 17), under: dim, info: i => miniWorld(placeOf(l[i]), H - mh - 4, mh) }); if (r < 0) return; const [x, y] = G.lamps[l[r]]; Snd.fx('light'); fadeC = '#fff6d8'; await fade(1, 500); loadMap(l[r], x, y + 1, 0); save('a'); await fade(0, 500); fadeC = '#0a0612';
 }
 // ── 배 ──
 async function sail() {

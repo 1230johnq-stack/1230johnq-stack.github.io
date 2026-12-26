@@ -23,7 +23,7 @@ function worldArt(w, h) {
     else if (sand < 1.02) col = sand > .95 ? '#f0dca8' : n > .2 ? '#e2c484' : '#d4b270'; else if (isle < 1.02) col = isle > .9 ? '#e2d4a0' : '#7f9a86'; else col = Math.min(main - 1.06, sand - 1.02, isle - 1.02) < .07 ? '#5a98d4' : (py / 2 + Math.floor(px / 14)) % 9 === 0 && n > .19 ? '#4a88c8' : '#3a78b8'; k.fillStyle = col; k.fillRect(px, py, 2, 2);
   }
   const tree = (x, y, a, b) => { k.fillStyle = a; k.fillRect(x - 3, y - 4, 7, 4); k.fillRect(x - 2, y - 6, 5, 2); k.fillStyle = b; k.fillRect(x - 1, y - 5, 2, 2); k.fillStyle = '#5a3a20'; k.fillRect(x, y, 1, 2); }, mt = (x, y, a, b) => { for (let i = 0; i < 9; i++) { k.fillStyle = a; k.fillRect(x - i, y - 9 + i, i, 1); k.fillStyle = b; k.fillRect(x, y - 9 + i, i, 1); } };
-  const put = (n, a, b, r, s, f) => { for (let i = 0; i < n; i++) { const x = Math.round((a + (R() * 2 - 1) * r) * w), y = Math.round((b + (R() * 2 - 1) * s) * h); if (Object.values(PLACES).some(p => Math.abs(p[1] * w - x) < 11 && y > p[2] * h - 9 && y < p[2] * h + 18)) continue; f(x, y); } };
+  const put = (n, a, b, r, s, f) => { n = Math.ceil(n * Math.min(1, h / 240)); for (let i = 0; i < n; i++) { const x = Math.round((a + (R() * 2 - 1) * r) * w), y = Math.round((b + (R() * 2 - 1) * s) * h); if (Object.values(PLACES).some(p => Math.abs(p[1] * w - x) < 11 && y > p[2] * h - 9 && y < p[2] * h + 18)) continue; f(x, y); } };
   put(34, .36, .28, .17, .09, (x, y) => tree(x, y, '#2f6a34', '#5a9a50')); put(9, .16, .4, .1, .08, (x, y) => mt(x, y, '#d09a68', '#8a4a30')); put(12, .72, .18, .16, .09, (x, y) => mt(x, y, '#ffffff', '#9ab0c8')); put(10, .78, .3, .1, .06, (x, y) => tree(x, y, '#6a8a94', '#f4faff')); put(9, .74, .78, .17, .1, (x, y) => { k.fillStyle = '#b8924e'; k.fillRect(x - 5, y, 11, 1); k.fillRect(x - 3, y - 1, 6, 1); });
   return worldC = c;
 }
@@ -33,6 +33,22 @@ function worldFog(w, h) { // 갈 수 없는 곳이 더 가까운 땅과 바다�
   if (L.every(l => l[2])) return fogC = c;
   for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { let o = 9, z = 9; for (const [X, Y, ok] of L) { const d = Math.hypot(x / w * a - X, y / h - Y - .02); if (ok) o = Math.min(o, d); else z = Math.min(z, d); } const n = nz(x, y), v = o - z + n * .012; if (v < -.012) continue; if (v < .012 && (x + y) % 4) continue; k.fillStyle = FOGC[n > .5 ? 2 : n > -.6 ? 1 : 0]; k.fillRect(x, y, 2, 2); }
   return fogC = c;
+}
+// 별등 이동: 이야기의 다음 목적지에 가장 가까운 별등(지금 있는 곳이 가장 가까우면 없음)
+function lampGoal(l) {
+  const go = goalPlace(); if (!go) return null; const E = [...ROADS, ...SEAWAY, 'isle oasis', 'temple back'].map(e => e.split(' ')), d = { [go]: 0 }, q = [go]; for (const p of q) for (const [a, b] of E) { const n = a === p ? b : b === p ? a : null; if (n && d[n] == null && canGo(n)) { d[n] = d[p] + 1; q.push(n); } }
+  const D = m => d[placeOf(m)] ?? 99; let r = null, m = D(G.map); for (const k of l) if (D(k) < m) { m = D(k); r = k; } return r;
+}
+// 작은 월드맵: 고른 곳(to)이 반짝이고, 지금 위치는 화살표, 다음 목적지는 느낌표로 보인다
+function miniWorld(to, y0, bh) {
+  const w = W - 14, h = bh - 6, q = p => [Math.round(7 + PLACES[p][1] * w), Math.round(y0 + 3 + PLACES[p][2] * h)], here = placeOf(G.map), go = goalPlace(), on = Math.floor(now / 260) % 2;
+  box(4, y0, W - 8, bh); g.save(); g.beginPath(); g.rect(7, y0 + 3, w, h); g.clip(); g.drawImage(worldArt(w, h), 7, y0 + 3); g.drawImage(worldFog(w, h), 7, y0 + 3);
+  for (const p in PLACES) { if (!visited(p) && p !== go) continue; const [x, y] = q(p); g.fillStyle = '#120a1e'; g.fillRect(x - 3, y - 3, 6, 6); g.fillStyle = p === here ? '#ffd75a' : p === go ? '#ff8a5a' : '#fdf6e3'; g.fillRect(x - 2, y - 2, 4, 4); }
+  const [x, y] = q(to), r = 5 + now / 70 % 9; g.globalAlpha = .95; g.drawImage(glow('#ffe08a'), x - 17, y - 17, 34, 34); g.globalAlpha = clamp((14 - r) / 7, 0, 1); g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(x - r + .5, y - r + .5, r * 2 - 1, r * 2 - 1); g.globalAlpha = 1;
+  g.fillStyle = '#120a1e'; g.fillRect(x - 5, y - 5, 10, 10); g.fillStyle = on ? '#fff' : '#ff6a5a'; g.fillRect(x - 4, y - 4, 8, 8);
+  if (here !== to) { const [a, b] = q(here); g.fillStyle = '#120a1e'; g.beginPath(); g.moveTo(a - 5, b - 11); g.lineTo(a + 5, b - 11); g.lineTo(a, b - 2); g.fill(); g.fillStyle = '#ffd75a'; g.beginPath(); g.moveTo(a - 3, b - 10); g.lineTo(a + 3, b - 10); g.lineTo(a, b - 4); g.fill(); }
+  const s = PLACES[to][0], tw1 = tw(s, F9) + 6, X = Math.round(clamp(x - tw1 / 2, 9, W - 9 - tw1)), Y = y + 20 > y0 + bh - 4 ? y - 19 : y + 7; g.fillStyle = 'rgba(18,10,30,.85)'; g.fillRect(X, Y, tw1, 12); txt(s, X + 3, Y + 1, '#ffe08a', { f: F9, sh: 0 });
+  if (go) { const [a, b] = q(go); txt('!', a + (go === here || go === to ? 10 : 0), b - (go === here || go === to ? 6 : 16), '#ffb04a', { al: 'center', f: FB, ol: 1 }); } g.restore();
 }
 function reached() { // 지금 걸어서 갈 수 있는 칸
   const r = new Uint8Array(M.w * M.h), q = [[P.x, P.y]]; r[M.i(P.x, P.y)] = 1; while (q.length) { const [x, y] = q.pop(); for (const [a, b] of DV) { const X = x + a, Y = y + b; if (M.in(X, Y) && !r[M.i(X, Y)] && !M.solid(X, Y)) { r[M.i(X, Y)] = 1; q.push([X, Y]); } } } return r;

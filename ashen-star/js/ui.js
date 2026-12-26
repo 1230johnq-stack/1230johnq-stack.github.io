@@ -92,6 +92,7 @@ function menu(items, o = {}) {
           const rs = it.r && ix + tw(it.t) + tw(it.r) + 14 > w, ts = rs && ix + tw(it.t) + tw(it.r, F9) + 14 > w; // 자리가 모자라면 오른쪽 글자, 그다음 이름을 작게
           txt(it.t, x + ix, yy + 1, it.off ? '#8a86a8' : it.c || '#fdf6e3', { f: ts ? F9 : F11 }); if (it.r) txt(it.r, x + w - 10, yy + 1, it.off ? '#8a86a8' : it.rc || '#cfe0ff', { al: 'right', f: rs ? F9 : F11 });
         }
+        for (let q = 0; q < n; q++) if (items[q + off]?.mark) txt('!', x + w - 16, y + 7 + th + q * rh - (Math.floor(now / 260) % 2), '#ffb04a', { al: 'center', f: FB, ol: 1 }); // 다음 목적지
         if (off > 0) txt('▲', x + w - 14, y - 1, '#ffd75a', { f: F9 }); if (off + n < items.length) txt('▼', x + w - 14, y + h - 9, '#ffd75a', { f: F9 });
         o.info && o.info(i, x, y, w, h);
       },
