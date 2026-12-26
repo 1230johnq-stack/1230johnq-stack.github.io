@@ -31,9 +31,9 @@ const TALKS = [
 ];
 const mustTalk = n => TALKS.some(([s, m, c]) => s === n.s && m === G.map && c());
 const mustEnter = map => TALKS.some(([, m, c]) => m === map && c()); // 그 사람이 있는 집
-// ── 별등 사이 이동 ──
+// ── 별등 사이 이동 ── 벨포트의 별등을 되살린 뒤(2장 끝)부터. 하일렌이 습격당하는 동안에는 떠날 수 없다
 async function lampTravel() {
-  if (FAST || !F('p2') || G.map === 'stower') return; const l = Object.keys(G.lamps).filter(k => k !== G.map && MAPS[k] && k !== 'stower'); if (!l.length) return;
+  if (FAST || !F('ch2') || G.map === 'stower' || G.map === 'hailen' && F('yura') && !F('raid')) return; G.lamps = { solmir: [12, 5], belport: [20, 14], ...G.lamps }; const l = Object.keys(G.lamps).filter(k => k !== G.map && MAPS[k] && k !== 'stower'); if (!l.length) return;
   if (await menu([{ t: '여기 머문다' }, { t: '다른 별등으로 간다' }], { title: '별등이 속삭인다', w: 180 }) !== 1) return;
   const go = lampGoal(l); if (go) l.sort((a, b) => (b === go) - (a === go)); const mh = Math.round(clamp(H * .42, 96, 150)), r = await menu(l.map(k => ({ t: MAPS[k].n, mark: k === go, c: k === go ? '#ffd98a' : 0 })), { title: '어디로 갈까?', w: 190, y: 6, max: Math.floor((H - mh - 46) / 17), under: dim, info: i => miniWorld(placeOf(l[i]), H - mh - 4, mh) }); if (r < 0) return; const [x, y] = G.lamps[l[r]]; Snd.fx('light'); fadeC = '#fff6d8'; await fade(1, 500); loadMap(l[r], x, y + 1, 0); save('a'); await fade(0, 500); fadeC = '#0a0612';
 }
@@ -175,8 +175,8 @@ const MEMS = [
 async function p2Start() {
   await convo([['elder', '리안, 마침 잘 왔네. 하늘을 좀 보게.'], ['sera', '별이… 여덟 개예요. 지킴별은 일곱 개뿐인데!'], ['elder', '재의 왕이 잠들고 며칠 뒤부터 떠 있었네. 그런데 그 뒤로 마을이 이상해. 사람들이 자꾸 이름을 잊어버려.'], ['marta', '얘야, 거기 있었구나. 음… 네 이름이… 이름이 뭐였더라?'], ['em', P], ['rian', '할머니? 저예요, 리안!']]);
   if (!FAST) { fadeC = '#fff6d8'; Snd.fx('lamp'); shakeT = .8; await fade(1, 500); } M.npc('noa', 13, 9, () => { }, { fix: 1 }); await fade(0, 700); fadeC = '#0a0612';
-  await convo([['pio', '하늘에서 사람이 떨어졌어!'], ['noa0', '…여기, 밝다. 너희가 불을 켰어?'], ['rian', '괜찮아? 너, 이름이 뭐야?'], ['noa0', '이름… 없어. 아무도 불러 준 적 없어.'], ['pio', '이름이 없으면 불편한데. 음, 「노아」 어때? 우리 고아원 막내한테 지어 주려던 이름이야.'], ['noa', '노아. …노아. 응. 잠깐만 빌릴게.'], ['noa', '저 여덟 번째 별이 이름을 먹고 있어. 전부 먹으면, 아무도 서로를 부르지 못하게 돼.'], ['elder', '하일렌의 유라 님이라면 아실지도 모르네. 별등에 손을 얹게. 일곱 별이 모두 켜졌으니, 별등에서 별등으로 갈 수 있을 걸세.']]);
-  G.F.p2 = 1; G.lamps = { solmir: [12, 5], belport: [20, 14], hailen: [12, 13], temple: [12, 13], ...G.lamps }; M.npcs = M.npcs.filter(n => n.s !== 'noa'); await notice('이제 별등을 조사하면 다른 별등으로 이동할 수 있다!'); await chapterCard('CHAPTER 4', '이름 없는 별'); loadMap('solmir', P.x, P.y, P.dir); save('a');
+  await convo([['pio', '하늘에서 사람이 떨어졌어!'], ['noa0', '…여기, 밝다. 너희가 불을 켰어?'], ['rian', '괜찮아? 너, 이름이 뭐야?'], ['noa0', '이름… 없어. 아무도 불러 준 적 없어.'], ['pio', '이름이 없으면 불편한데. 음, 「노아」 어때? 우리 고아원 막내한테 지어 주려던 이름이야.'], ['noa', '노아. …노아. 응. 잠깐만 빌릴게.'], ['noa', '저 여덟 번째 별이 이름을 먹고 있어. 전부 먹으면, 아무도 서로를 부르지 못하게 돼.'], ['elder', '하일렌의 유라 님이라면 아실지도 모르네. 별등에 손을 얹게. 일곱 별이 모두 켜졌으니, 이제 어느 마을의 별등으로든 갈 수 있을 걸세.']]);
+  G.F.p2 = 1; G.lamps = { solmir: [12, 5], belport: [20, 14], hailen: [12, 13], temple: [12, 13], ...G.lamps }; M.npcs = M.npcs.filter(n => n.s !== 'noa'); await notice('일곱 별등이 모두 이어졌다! 하일렌과 재의 신전으로도 바로 이동할 수 있다.'); await chapterCard('CHAPTER 4', '이름 없는 별'); loadMap('solmir', P.x, P.y, P.dir); save('a');
 }
 async function yuraStar() {
   await convo([['yura', '여덟 번째 별이라… 결국 떠올랐구나.'], ['rian', '알고 계셨어요?'], ['yura', '아주 오래전, 하늘에는 별이 여덟이었단다. 일곱에는 이름을 붙이고 지킴별이라 불렀지. 하나는… 책마다 자리가 긁혀 있더구나.'], ['sera', '긁혀 있다고요? 잊은 게 아니라… 누가 지운 거예요?'], ['yura', '별지기들끼리만 전해 오는 말이 있단다. 「여덟째를 묻지 마라. 부끄러우니.」 왜 부끄러운지는 아무도 모르지.'], ['noa', '…잊어버렸구나.'], ['yura', '이름 없는 것은 이름을 부러워한단다. 그 별이 사람들의 이름을 거두어 가는 게야.'], ['sera', '막을 방법이 있을까요?'], ['yura', '모든 이름을 적어 두는 도서관이 있었다. 백 년 전 안개섬과 함께 가라앉았는데, 요즘 다시 떠올랐다더구나.'], ['yura', '벨포트 부두에서 해인이라는 선장을 찾거라. 안개섬에 갈 배는 그 사람 것뿐이야.']]); G.F.yura2 = 1; save('a');

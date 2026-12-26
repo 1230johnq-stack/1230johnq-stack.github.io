@@ -17,6 +17,9 @@ const { chromium } = require('playwright'), path = require('path');
     for (const f in LG) { at(ORDER.indexOf(f)); loadMap('solmir', 12, 9, 0); const l = Object.keys(lamps(f)).filter(k => k !== 'solmir'), r = lampGoal(l); if (r !== LG[f]) out.push(`별등 ${f}: ${r} (기대 ${LG[f]})`); if (r) { loadMap(r); const q = lampGoal(Object.keys(lamps(f)).filter(k => k !== r)); if (q) out.push(`별등 ${f}: 가장 가까운 ${r}에 있는데 ${q}에 느낌표`); } }
     at(ORDER.indexOf('sky')); loadMap('solmir', 12, 9, 0); G.lamps = lamps('sky'); FAST = false; const seen = [], mw = miniWorld, nap = ms => new Promise(r => setTimeout(r, ms)); miniWorld = (p, ...a) => { if (seen.at(-1) !== p) seen.push(p); mw(p, ...a); };
     busy = true; const tr = lampTravel(); await nap(100); key('down'); key('a'); await nap(150); const it = layers.at(-1).items; if (it.filter(i => i.mark).map(i => i.t).join() !== MAPS.temple.n) out.push('별등 메뉴 느낌표: ' + JSON.stringify(it)); for (let i = 1; i < it.length; i++) { key('down'); await nap(80); } if (seen.join() !== 'temple,belport,hailen,isle,oasis') out.push('반짝이는 곳: ' + seen); key('b'); await tr;
+    // 2장이 끝나면 열린다(그 전과 하일렌 습격 중에는 회복만)
+    const opens = async (f, map) => { layers.length = 0; push(Field); at(ORDER.indexOf(f)); G.lamps = {}; loadMap(map); FAST = false; const t = lampTravel(); await nap(100); const o = layers.length > 1; if (o) { key('down'); key('a'); await nap(120); const n = layers.at(-1).items.map(i => i.t); if (n.length !== (map === 'belport' ? 1 : 2) || !n.includes(MAPS.solmir.n)) out.push('이동 목록 ' + f + n); key('b'); } await t; FAST = true; return o; };
+    for (const [f, m, v] of [['pio', 'belport', false], ['ch2', 'belport', true], ['ch2', 'hailen', true], ['yura', 'hailen', false], ['raid', 'hailen', true]]) if (await opens(f, m) !== v) out.push(`별등 이동 ${f}@${m}: ${v}여야 함`);
     return out;
   }); r.forEach(x => console.log(x)); console.log(r.length ? '실패' : '통과'); await b.close(); process.exit(r.length ? 1 : 0);
 })();
