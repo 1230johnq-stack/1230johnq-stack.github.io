@@ -75,90 +75,7 @@ class Px {
   }
 }
 
-// ── 사람 스프라이트 ── 방향: 0 아래, 1 왼쪽, 2 오른쪽, 3 위
-const BODY = {
-  down: ['....HHHHHH....', '..HHHhhHHHHH..', '.HHHhhHHHHHHH.', '.HHhHHHHHHHHH.', '.HHSHHSSHHSHH.', '.HHSSSSSSSSHH.', '.HSSESSSSESSH.', '.HSSESSSSESSH.', '..SSSSSSSSSS..', '...sSSSSSSs...',
-    '..CCCAAAACCC..', '.CCCCCAACCCCC.', '.CcCCCCCCCCcC.', '.SscCCCCCCcsS.', '...AAAGGAAA...', '...cCCCCCCc...'],
-  up: ['....HHHHHH....', '..HHHhhHHHHH..', '.HHHhhHHHHHHH.', '.HHhHHHHHHHHH.', '.HHHHHHHHHHHH.', '.HHHHHHHHHHHH.', '.HHHHHHHHHHHH.', '.HHHHHHHHHHHH.', '..HHHHHHHHHH..', '...jHHHHHHj...',
-    '..CCCCCCCCCC..', '.CCCCCCCCCCCC.', '.CcCCCCCCCCcC.', '.SscCCCCCCcsS.', '...AAAAAAAA...', '...cCCCCCCc...'],
-  left: ['....HHHHHH....', '..HHHhhHHHHH..', '..HHhhHHHHHHH.', '.HHHHHHHHHHHH.', '.HSSHHHHHHHHH.', '.SSSSHHSHHHHH.', '.SESSSHSHHHHH.', '.SESSSSSHHHH..', '..SSSSSSHHH...', '...SSSSSs.....',
-    '....CCCCCC....', '...CCCCCCCC...', '...CCcCCCCc...', '...CCsSCCCc...', '...AAAAAAAA...', '...CCCCCCCc...']
-};
-const LEGS = {
-  down: [['...PPP..PPP...', '...PPP..PPP...', '...BBB..BBB...'], ['...PPP..PPP...', '...BBB..PPP...', '........BBB...'], ['...PPP..PPP...', '...PPP..BBB...', '...BBB........']],
-  left: [['....PPPPPP....', '....PPPPPP....', '....BBBBB.....'], ['...PPP..PPP...', '..PPP....PPP..', '..BBB....BBB..'], ['....PPPPP.....', '.....PPPP.....', '....BBBB......']]
-};
-LEGS.up = LEGS.down;
-
-function person(o) {
-  const pal = { H: o.hair, h: lt(o.hair, .35), j: dk(o.hair, .3), S: o.skin || '#f4c69c', s: dk(o.skin || '#f4c69c', .22), E: o.eye || '#2b1c3a', C: o.cloth, c: dk(o.cloth, .28), A: o.acc || dk(o.cloth, .5), G: '#f2cf5b', P: o.pants || '#4a4260', B: o.boots || '#5a3626' };
-  const st = o.st || '';
-  const has = k => st.includes(k);
-  const frames = [];
-  for (let d = 0; d < 4; d++) {
-    const nm = ['down', 'left', 'left', 'up'][d], fr = [];
-    for (let f = 0; f < 3; f++) {
-      let p = new Px(18, 24);
-      const by = f && nm !== 'left' ? 0 : 0;
-      if (has('cape')) {
-        const c = o.cape || '#8f2f3f';
-        if (nm === 'down') p.rect(2, 13, 2, 7, dk(c)).rect(14, 13, 2, 7, dk(c));
-        if (nm === 'left') p.poly([[10, 11], [14, 12], [16, 21], [10, 21]], dk(c));
-      }
-      p.rows(BODY[nm], pal, 2, 2 + by); p.rows(LEGS[nm][f], pal, 2, 18);
-      if (has('dress')) { p.rect(4, 17, 10, 1, pal.C).rect(3, 18, 12, 2, pal.C).rect(3, 20, 12, 1, pal.A); p.rect(f === 1 ? 5 : 6, 21, 2, 1, pal.B).rect(f === 2 ? 11 : 10, 21, 2, 1, pal.B); }
-      if (has('long')) {
-        if (nm === 'down') p.rect(2, 8, 2, 7, pal.H).rect(14, 8, 2, 7, pal.H).set(2, 15, pal.j).set(15, 15, pal.j);
-        if (nm === 'left') p.rect(10, 9, 5, 7, pal.H).rect(11, 16, 3, 1, pal.j).rect(13, 9, 1, 6, pal.j);
-        if (nm === 'up') p.rect(3, 9, 12, 7, pal.H).rect(4, 16, 10, 1, pal.j).rect(8, 10, 1, 6, pal.j).rect(11, 11, 1, 4, pal.h);
-      }
-      if (has('spiky')) { p.set(4, 2, pal.H).set(5, 1, pal.H).set(8, 1, pal.h).set(9, 1, pal.H).set(12, 1, pal.H).set(13, 2, pal.H).set(2, 5, pal.H).set(15, 5, pal.H); }
-      if (has('band') && nm !== 'x') { p.rect(3, 5, 12, 1, o.band || '#c23b46'); if (nm === 'left') p.rect(15, 5, 2, 1, o.band || '#c23b46').set(16, 6, o.band || '#c23b46'); }
-      if (has('beard')) {
-        const b = o.beard || o.hair;
-        if (nm === 'down') p.rect(4, 9, 10, 1, b).rect(4, 10, 10, 3, b).rect(6, 13, 6, 1, dk(b)).rect(7, 10, 4, 1, dk(b));
-        if (nm === 'left') p.rect(4, 10, 6, 3, b).rect(4, 13, 4, 1, dk(b));
-      }
-      if (has('hat')) {
-        const c = o.hat || '#6b4a2f';
-        p.rect(4, 1, 10, 4, c).rect(4, 1, 4, 1, lt(c)).rect(1, 5, 16, 1, dk(c)).rect(4, 4, 10, 1, o.acc || '#d9b44a');
-      }
-      if (has('witch')) {
-        const c = o.hat || '#4d3a86';
-        p.rect(6, 0, 5, 2, c).rect(5, 2, 8, 3, c).rect(1, 5, 16, 1, dk(c)).rect(5, 4, 8, 1, '#f2cf5b').set(6, 1, lt(c)).set(6, 2, lt(c));
-      }
-      if (has('helm')) {
-        const c = o.helm || '#9aa3b5';
-        p.rect(4, 2, 10, 2, c).rect(3, 4, 12, 3, c).rect(5, 2, 4, 1, lt(c)).rect(3, 6, 12, 1, dk(c));
-        if (nm === 'down') p.rect(3, 7, 2, 4, c).rect(13, 7, 2, 4, c).rect(8, 6, 2, 3, dk(c));
-        if (nm === 'left') p.rect(9, 7, 6, 4, c).rect(9, 7, 1, 4, dk(c));
-        if (nm === 'up') p.rect(3, 7, 12, 4, c).rect(3, 10, 12, 1, dk(c));
-        if (has('plume')) p.rect(8, 0, 2, 2, o.acc || '#c23b46').rect(9, 1, 4, 1, o.acc || '#c23b46');
-      }
-      if (has('full')) { // 투구 전체 가림
-        const c = o.helm || '#4b4a58', e = o.glow || '#ff6a3c';
-        p.rect(4, 2, 10, 1, c).rect(3, 3, 12, 8, c).rect(4, 11, 10, 1, dk(c)).rect(4, 3, 4, 1, lt(c));
-        if (nm === 'down') p.rect(4, 7, 10, 2, '#120c18').rect(5, 7, 2, 1, e).rect(11, 7, 2, 1, e);
-        if (nm === 'left') p.rect(3, 7, 6, 2, '#120c18').rect(4, 7, 2, 1, e);
-        p.rect(3, 1, 1, 3, lt(c)).rect(14, 1, 1, 3, lt(c));
-      }
-      if (has('hood')) {
-        const c = o.hood || o.cloth;
-        p.rect(5, 1, 8, 1, c).rect(3, 2, 12, 3, c).rect(2, 4, 2, 7, c).rect(14, 4, 2, 7, dk(c)).rect(5, 1, 3, 1, lt(c));
-        if (nm === 'up') p.rect(2, 4, 14, 8, c).rect(3, 11, 12, 1, dk(c));
-        if (nm === 'left') p.rect(9, 4, 6, 8, c);
-      }
-      if (has('cape') && nm === 'up') { const c = o.cape || '#8f2f3f'; p.rect(4, 12, 10, 9, c).rect(4, 12, 1, 9, lt(c)).rect(8, 13, 1, 8, dk(c)).rect(13, 12, 1, 9, dk(c)); }
-      if (has('apron') && nm !== 'up') p.rect(nm === 'left' ? 5 : 6, 14, nm === 'left' ? 4 : 6, 5, '#efe6d2');
-      if (has('mask') && nm !== 'up') p.rect(nm === 'left' ? 3 : 4, 9, nm === 'left' ? 6 : 10, 2, o.mask || '#3b3446');
-      if (has('glass') && nm === 'down') p.rect(5, 8, 3, 1, '#bfe6ff').rect(10, 8, 3, 1, '#bfe6ff').rect(8, 8, 2, 1, '#3a3040');
-      if (d === 2) p = p.flip();
-      fr.push(p.outline().cv());
-    }
-    frames.push(fr);
-  }
-  return { kind: 'person', w: 18, h: 24, frames };
-}
+// 사람 그림은 people.js
 
 // ── 몬스터 ── f: 0/1 숨쉬기 프레임, 왼쪽을 보는 그림
 const MON = {
@@ -280,9 +197,9 @@ function buildSprites() {
 // 발밑 중앙(x,y) 기준으로 그린다
 function drawSpr(k, name, x, y, dir = 0, frame = 0, opt = {}) {
   const s = SPR[name]; if (!s) return;
-  const c = s.kind === 'person' ? s.frames[dir][frame % 3] : s.frames[dir === 2 ? 1 : 0][frame % 2];
+  const c = s.kind === 'person' ? s.frames[dir][frame] || s.frames[dir][0] : s.frames[dir === 2 ? 1 : 0][frame % 2];
   const sc = opt.scale || 1, w = s.w * sc, h = s.h * sc;
-  if (!opt.noShadow) { k.fillStyle = 'rgba(16,8,28,.3)'; k.beginPath(); k.ellipse(x, y - 1, w * .36, w * .13, 0, 0, 7); k.fill(); }
+  if (!opt.noShadow) { k.fillStyle = 'rgba(16,8,28,.3)'; k.beginPath(); const sw = s.kind === 'person' ? 25 * sc : w; k.ellipse(x, y - 1, sw * .36, sw * .13, 0, 0, 7); k.fill(); }
   const dx = Math.round(x - w / 2), dy = Math.round(y - h + 1 - (opt.lift || 0));
   if (opt.alpha != null) k.globalAlpha = opt.alpha;
   k.drawImage(opt.white ? whiten(c) : c, dx, dy, w, h);
@@ -321,42 +238,15 @@ const bangs = (p, h, pts) => pts.forEach((q, i) => p.poly(q, i % 3 === 2 ? h[2] 
 function buildFaces() {
   const cap = (p, h, y = 7) => { p.ell(28, 19, 16, 14, h[1]); for (let j = 24; j < 40; j++) for (let i = 16; i < 40; i++) p.set(i, j, p.get(i, j)); };
   const hairTop = (p, h) => { for (let y = 3; y < 24; y++) for (let x = 10; x < 46; x++) { const nx = (x + .5 - 28) / 16.5, ny = (y + .5 - 20) / 16; if (nx * nx + ny * ny <= 1 && !(Math.abs(nx) < .72 && y > 17)) p.set(x, y, nx < -.1 && ny < -.45 && ny > -.7 ? h[2] : nx > .62 ? h[0] : h[1]); } };
-  FACE.rian = portrait({
-    hair: '#8a4b2a', cloth: '#2f6fae', collar: '#e8d9a8', eye: '#2f74b8', brow: 1,
-    back: (p, h) => p.poly([[2, 56], [8, 44], [48, 44], [54, 56]], '#b3323f'),
-    front: (p, h) => { hairTop(p, h); bangs(p, h, [[[14, 14], [24, 12], [18, 27]], [[20, 13], [32, 12], [26, 25]], [[29, 12], [40, 13], [35, 26]], [[36, 12], [43, 14], [41, 29]], [[12, 14], [18, 14], [12, 31]], [[17, 8], [26, 7], [19, 14]]]); p.poly([[14, 12], [7, 8], [18, 6]], h[1]).poly([[18, 7], [17, 0], [26, 5]], h[1]).poly([[26, 5], [31, 0], [34, 6]], h[2]).poly([[34, 6], [43, 2], [41, 11]], h[1]).poly([[42, 11], [50, 11], [43, 19]], h[0]).poly([[11, 14], [5, 17], [12, 22]], h[1]); }
-  });
-  FACE.sera = portrait({
-    hair: '#c9a5e8', cloth: '#6a4bb0', collar: '#f2cf5b', eye: '#7a4bc8', mouth: 'smile', blush: 1,
-    back: (p, h) => p.poly([[10, 16], [46, 16], [50, 52], [41, 55], [38, 40], [18, 40], [15, 55], [6, 52]], h[0]).poly([[10, 18], [18, 18], [15, 54], [7, 51]], h[1]),
-    front: (p, h) => { hairTop(p, h); bangs(p, h, [[[14, 14], [30, 13], [17, 26]], [[26, 12], [36, 13], [30, 24]], [[33, 12], [43, 14], [40, 26]], [[11, 16], [16, 16], [11, 42]], [[40, 16], [45, 16], [45, 42]]]); const c = tone('#4d3a86'); p.poly([[2, 14], [28, 9], [54, 14], [50, 18], [28, 14], [6, 18]], c[1]).poly([[13, 12], [18, 1], [34, 0], [43, 12], [28, 10]], c[1]).poly([[13, 12], [18, 1], [24, 1], [20, 11]], c[2]).poly([[14, 10], [28, 7], [42, 10], [43, 13], [28, 10], [13, 13]], '#f2cf5b').poly([[28, 5], [30, 8], [33, 9], [30, 10], [28, 13], [26, 10], [23, 9], [26, 8]], '#fff3b0'); }
-  });
-  FACE.dorn = portrait({
-    hair: '#b8622c', cloth: '#7b5a3a', skin: '#e0a67c', eye: '#5a4a2a', small: 1, ey: 25, brow: 2,
-    front: (p, h) => { const m = tone('#8c93a5'); p.poly([[13, 28], [18, 33], [28, 34], [38, 33], [43, 28], [44, 42], [36, 53], [28, 55], [20, 53], [12, 42]], h[1]).poly([[34, 36], [44, 36], [42, 44], [36, 53], [30, 54]], h[0]).line(22, 40, 23, 49, h[2]).line(28, 41, 28, 51, h[0]).line(17, 38, 19, 46, h[2]).rect(24, 38, 9, 1, '#7a3030').poly([[19, 34], [28, 32], [37, 34], [35, 38], [28, 36], [21, 38]], h[2]); p.ell(28, 34, 3, 2.4, ['#b87050', '#e09a70', '#f4bc94']); hairTop(p, m); p.rect(11, 18, 34, 3, m[0]).rect(12, 18, 32, 1, m[2]).rect(26, 3, 4, 18, m[0]).rect(26, 3, 1, 18, m[2]); for (const x of [15, 20, 34, 39]) p.rect(x, 19, 2, 1, '#e8d9a8'); p.poly([[12, 14], [3, 9], [2, 2], [8, 6], [15, 8]], '#efe3c8').poly([[44, 14], [53, 9], [54, 2], [48, 6], [41, 8]], '#d8c8a4'); }
-  });
-  FACE.pio = portrait({
-    hair: '#f0c24a', cloth: '#3f8a4e', collar: '#7a4b2a', eye: '#3a9a58', mouth: 'grin', blush: 1,
-    front: (p, h) => { hairTop(p, h); bangs(p, h, [[[13, 13], [22, 14], [14, 25]], [[20, 13], [30, 14], [22, 24]], [[30, 13], [42, 13], [38, 25]], [[40, 14], [45, 15], [43, 30]], [[11, 14], [15, 14], [12, 30]]]); p.poly([[11, 13], [28, 10], [45, 13], [45, 17], [28, 14], [11, 17]], '#e2733a').poly([[44, 13], [54, 17], [52, 24], [44, 17]], '#c25a2a'); p.poly([[14, 10], [8, 4], [19, 5]], h[1]).poly([[19, 6], [22, 0], [28, 5]], h[2]).poly([[28, 5], [36, 0], [37, 7]], h[1]).poly([[37, 7], [48, 5], [43, 13]], h[0]); p.rect(20, 32, 1, 1, '#c98a60').rect(35, 32, 1, 1, '#c98a60').rect(18, 31, 1, 1, '#c98a60').rect(37, 31, 1, 1, '#c98a60'); }
-  });
-  FACE.harkf = portrait({
-    hair: '#8a8a98', cloth: '#5b5668', collar: '#6d2a2a', skin: '#e4b48e', eye: '#6a7a8a', small: 1, brow: 1,
-    front: (p, h) => { hairTop(p, h); bangs(p, h, [[[14, 14], [22, 13], [15, 28]], [[34, 13], [42, 14], [41, 28]], [[22, 12], [31, 12], [24, 20]]]); p.poly([[16, 34], [22, 36], [28, 35], [34, 36], [40, 34], [36, 42], [28, 45], [20, 42]], h[1]).rect(24, 38, 8, 1, '#7a4a44').line(37, 22, 33, 32, '#b0604c'); }
-  });
+
+
+
+
+
   FACE.hark = portrait({
     hair: '#57536a', cloth: '#4b475a', collar: '#6d2a2a', skin: '#57536a',
     front: (p) => { const m = tone('#5f5b72'); p.ell(28, 24, 16, 19, m).rect(13, 22, 30, 8, '#120c18').poly([[28, 20], [31, 44], [25, 44]], m[2]).rect(17, 25, 7, 2, '#ff6a3c').rect(32, 25, 7, 2, '#ff6a3c').rect(19, 25, 3, 1, '#ffe08a').rect(34, 25, 3, 1, '#ffe08a').poly([[26, 1], [30, 1], [31, 20], [25, 20]], '#8f2f2a').rect(26, 1, 1, 18, '#c2503f').poly([[13, 20], [8, 8], [16, 12]], m[2]).poly([[43, 20], [48, 8], [40, 12]], m[0]); for (const y of [34, 37, 40]) p.rect(18, y, 6, 1, m[0]).rect(33, y, 5, 1, m[0]); }
   });
-  FACE.belkas = portrait({
-    hair: '#dcdce8', cloth: '#ece7dc', collar: '#a5822e', skin: '#f0d6c0', eye: '#a03030', small: 1, mouth: 'smile', brow: 0,
-    back: (p, h) => p.poly([[11, 14], [45, 14], [48, 50], [8, 50]], h[0]),
-    front: (p, h) => { hairTop(p, h); bangs(p, h, [[[27, 10], [15, 13], [13, 30]], [[28, 10], [42, 13], [43, 30]], [[25, 9], [16, 14], [19, 21]]]); p.rect(16, 25, 10, 1, '#c8a03c').rect(16, 31, 10, 1, '#c8a03c').rect(16, 25, 1, 6, '#c8a03c').rect(25, 25, 1, 6, '#c8a03c').rect(31, 25, 10, 1, '#c8a03c').rect(31, 31, 10, 1, '#c8a03c').rect(31, 25, 1, 6, '#c8a03c').rect(40, 25, 1, 6, '#c8a03c').rect(26, 27, 5, 1, '#c8a03c'); }
-  });
-  FACE.marta = portrait({ hair: '#d8d4d0', cloth: '#8a4f6a', collar: '#efe6d2', skin: '#eec09a', eye: '#6a5a4a', small: 1, mouth: 'smile', back: (p, h) => p.ell(28, 6, 8, 6, h), front: (p, h) => { hairTop(p, h); bangs(p, h, [[[28, 11], [14, 14], [14, 26]], [[28, 11], [42, 14], [42, 26]]]); p.line(18, 32, 21, 34, '#cf9a78').line(38, 32, 35, 34, '#cf9a78'); } });
-  FACE.bardo = portrait({ hair: '#30283a', cloth: '#7a2f34', skin: '#d99c74', eye: '#5a2a2a', small: 1, brow: 2, front: (p, h) => { hairTop(p, h); p.rect(12, 15, 32, 5, '#d9b44a').rect(12, 19, 32, 1, '#9a7a2a').poly([[15, 30], [20, 35], [36, 35], [41, 30], [40, 42], [28, 50], [16, 42]], h[1]).rect(23, 38, 10, 2, '#fff').rect(26, 38, 2, 2, '#f2cf5b').line(34, 21, 38, 33, '#a34a44'); } });
-  FACE.yura = portrait({ hair: '#e8eef8', cloth: '#5c8ab8', collar: '#f0f6ff', eye: '#4a8ac8', mouth: 'smile', skin: '#fbe2d0', back: (p, h) => p.ell(28, 26, 23, 25, tone('#8fb4d8')), front: (p, h) => { hairTop(p, h); bangs(p, h, [[[14, 13], [29, 12], [16, 28]], [[27, 12], [42, 13], [40, 28]]]); p.poly([[8, 22], [12, 6], [28, 1], [44, 6], [48, 22], [43, 14], [28, 7], [13, 14]], '#8fb4d8'); } });
-  // 일반 주민은 도트 얼굴을 확대해 쓴다
-  for (const k in LOOK) if (!FACE[k]) { const c = mkCanvas(56, 56), q = c.getContext('2d'); q.imageSmoothingEnabled = false; q.drawImage(SPR[k].frames[0][0], 0, 0, 18, 18, 1, 2, 54, 54); FACE[k] = c; }
 }
 
 // ── 지면 타일 ──

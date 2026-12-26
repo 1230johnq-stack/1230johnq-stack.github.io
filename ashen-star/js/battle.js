@@ -133,11 +133,12 @@ async function walk(u, c) {
   const p = []; for (let q = c; q.p; q = q.p) p.unshift(q);
   for (const s of p) { u.dir = dirTo(u, s); const a = u.x, b = u.y; u.x = s.x; u.y = s.y; if (!FAST) { Snd.fx('step'); await anim(95, t => { u.px = a + (s.x - a) * t; u.py = b + (s.y - b) * t; u.wk = 1; }); } u.px = u.x; u.py = u.y; } u.wk = 0;
 }
+const tall = u => (SPR[u.s].vh || SPR[u.s].h) * u.scale;
 async function act(u, s, c) {
   u.did = 1;
   const ts = targets(u, s, c); u.mp -= s.mp; if (ts[0] && ts[0] !== u && !(s.area === 'around' || s.area === 'all')) u.dir = dirTo(u, s.area === 'aoe' ? c : ts[0]);
   if (!s.basic) { B.msg = `${u.n}: ${s.n}`; }
-  if (!FAST) { const v = DV[u.dir]; if (s.kind === 'phys' && s.fx !== 'arrow' && !s.far) { await anim(110, p => { u.lx = -v[0] * 3 * p; u.ly = -v[1] * 3 * p; }); await anim(70, p => { u.lx = v[0] * 9 * p; u.ly = v[1] * 9 * p; }); } else { Snd.fx('buff'); const [x, y] = scr(u.x, u.y); if (!s.basic) for (let i = 0; i < 12; i++) spark(x + rnd(-10, 10), y - rnd(0, 6), 1, ['#ffe08a', '#bfe6ff'], { v: 6, up: -40, l: .7 }); await anim(s.basic ? 120 : 300, p => { u.lift = Math.sin(p * 3.14) * 4; }); } await playFx(u, s, c, ts); }
+  if (!FAST) { const v = DV[u.dir]; if (s.kind === 'phys' && s.fx !== 'arrow' && !s.far) { await anim(110, p => { u.lx = -v[0] * 3 * p; u.ly = -v[1] * 3 * p; }); u.atkT = now + 420 / SPEED; await anim(70, p => { u.lx = v[0] * 9 * p; u.ly = v[1] * 9 * p; }); } else { u.atkT = now + 620 / SPEED; Snd.fx('buff'); const [x, y] = scr(u.x, u.y); if (!s.basic) for (let i = 0; i < 12; i++) spark(x + rnd(-10, 10), y - rnd(0, 6), 1, ['#ffe08a', '#bfe6ff'], { v: 6, up: -40, l: .7 }); await anim(s.basic ? 120 : 300, p => { u.lift = Math.sin(p * 3.14) * 4; }); } await playFx(u, s, c, ts); }
   for (let h = 0; h < (s.hits || 1); h++) {
     const js = [];
     for (const t of ts) {
@@ -280,16 +281,18 @@ function drawBattle() {
   const ds = [...B.obs.map(o => ({ y: o.y, o })), ...B.u.filter(u => u.hp > 0 || (u.fade > 0 && u.fade < 1)).map(u => ({ y: u.py + .1, u }))].sort((a, b) => a.y - b.y);
   for (const { o, u } of ds) {
     if (o) { const q = OBJ[o.o], [x, y] = scr(o.x, o.y); g.drawImage(q.c, Math.round(x - q.w / 2), Math.round(y - q.h + 2)); continue; }
-    const [x, y] = scr(u.px, u.py), fr = u.wk ? 1 + Math.floor(now / 90) % 2 : SPR[u.s].kind === 'mon' ? Math.floor(now / 420 + u.x) % 2 : 0;
+    const [x, y] = scr(u.px, u.py), fr = u.wk ? 1 + Math.floor(now / 90) % 2 : SPR[u.s].kind === 'mon' ? Math.floor(now / 420 + u.x) % 2 : LOOK[u.s]?.wep ? (u.atkT > now ? 5 : 3 + Math.floor(now / 480 + u.x * .7) % 2) : 0;
     drawSpr(g, u.s, x + (u.lx || 0) + (u.hit ? Math.sin(now / 18) * 2 * u.hit : 0), y + (u.ly || 0), u.dir, fr, { scale: u.scale, lift: (u.lift || 0) + (u.fly ? 4 + Math.sin(now / 300 + u.x) * 2 : 0), alpha: u.hp <= 0 ? u.fade : 1, white: u.hit > .5 });
-    if (u.hp > 0) { const bw = u.boss ? 30 : 18; bar(x - bw / 2, y + 1, bw, u.hp, u.max, u.side ? '#e8504a' : hpc(u), 3); let i = 0; for (const [k, c] of [['poison', '#b05ae0'], ['stun', '#ffe08a'], ['atkUp', '#ff8a4a'], ['defUp', '#5aa8ff'], ['guard', '#8ac8ff']]) if (u.st[k]) { g.fillStyle = '#120a1e'; g.fillRect(x - 10 + i * 5, y - SPR[u.s].h * u.scale - 4, 4, 4); g.fillStyle = c; g.fillRect(x - 9 + i * 5, y - SPR[u.s].h * u.scale - 3, 2, 2); i++; } }
   }
-  if (h && h.s && tg.length) for (const t of tg) { const [x, y] = scr(t.x, t.y); curs(x - 3, y - SPR[t.s].h * t.scale - 12); }
+  for (const { u } of ds) if (u) { const [x, y] = scr(u.px, u.py); // 체력 막대는 앞사람에게 가리지 않게 모두 그린 뒤에
+    if (u.hp > 0) { const bw = u.boss ? 30 : 18; bar(x - bw / 2, y + 1, bw, u.hp, u.max, u.side ? '#e8504a' : hpc(u), 3); let i = 0; for (const [k, c] of [['poison', '#b05ae0'], ['stun', '#ffe08a'], ['atkUp', '#ff8a4a'], ['defUp', '#5aa8ff'], ['guard', '#8ac8ff']]) if (u.st[k]) { g.fillStyle = '#120a1e'; g.fillRect(x - 10 + i * 5, y - tall(u) - 4, 4, 4); g.fillStyle = c; g.fillRect(x - 9 + i * 5, y - tall(u) - 3, 2, 2); i++; } }
+  }
+  if (h && h.s && tg.length) for (const t of tg) { const [x, y] = scr(t.x, t.y); curs(x - 3, y - tall(t) - 12); }
   drawFx();
   // 위: 차례
   box(2, 1, W - 4, Math.max(18, oy - 3)); let x = 8; const yy = 1 + (Math.max(18, oy - 3) - 14) / 2;
   if (B.msg) txt(B.msg, W / 2, yy + 1, '#ffe08a', { al: 'center' });
-  else { txt('턴', x, yy + 3, '#cfe0ff', { f: F9 }); x += 26; const l = [...B.q, ...alive().filter(u => !B.q.includes(u)).sort((a, b) => b.spd - a.spd)]; for (const u of l.slice(0, Math.floor((W - 44) / 20))) { if (u.hp <= 0) continue; g.fillStyle = u.side ? '#8f2f3f' : '#2f6fae'; g.fillRect(x, yy, 18, 14); const s = SPR[u.s], c = (s.kind === 'person' ? s.frames[0][0] : s.frames[0][0]); g.save(); g.beginPath(); g.rect(x, yy, 18, 14); g.clip(); if (s.w > 30) g.drawImage(c, x - 1, yy - 1, 20, 20); else g.drawImage(c, Math.round(x + 9 - s.w / 2), yy + (s.kind === 'person' ? 0 : -3)); g.restore(); if (u === B.cur) { g.strokeStyle = '#ffe08a'; g.strokeRect(x + .5, yy + .5, 17, 13); } x += 20; } }
+  else { txt('턴', x, yy + 3, '#cfe0ff', { f: F9 }); x += 26; const l = [...B.q, ...alive().filter(u => !B.q.includes(u)).sort((a, b) => b.spd - a.spd)]; for (const u of l.slice(0, Math.floor((W - 44) / 20))) { if (u.hp <= 0) continue; g.fillStyle = u.side ? '#8f2f3f' : '#2f6fae'; g.fillRect(x, yy, 18, 14); const s = SPR[u.s], c = (s.kind === 'person' ? s.frames[0][0] : s.frames[0][0]); g.save(); g.beginPath(); g.rect(x, yy, 18, 14); g.clip(); if (s.kind === 'person') g.drawImage(c, x + 9 - (s.w >> 1), yy - 14); else if (s.w > 30) g.drawImage(c, x - 1, yy - 1, 20, 20); else g.drawImage(c, Math.round(x + 9 - s.w / 2), yy + (s.kind === 'person' ? 0 : -3)); g.restore(); if (u === B.cur) { g.strokeStyle = '#ffe08a'; g.strokeRect(x + .5, yy + .5, 17, 13); } x += 20; } }
   // 아래: 상태
   const by = oy + BH * C + 4, full = H - by - 2, rows = full >= 104, bh = rows ? 32 : full; box(2, by, W - 4, bh);
   if (rows) { const y0 = by + bh + 2, w1 = (W - 4) / 2; const hs = B.u.filter(u => !u.side); const ph = Math.floor((H - y0 - 2) / 2); hs.forEach((u, i) => { const X = 2 + (i % 2) * w1, Y = y0 + (i >> 1) * ph; box(X, Y, w1, ph); g.save(); g.beginPath(); g.rect(X + 4, Y + 4, 26, ph - 8); g.clip(); g.fillStyle = u === B.cur ? '#c9a24a' : '#6d78b4'; g.fillRect(X + 4, Y + 4, 26, ph - 8); if (u.hp <= 0) g.globalAlpha = .35; g.drawImage(FACE[u.s], X - 2, Y + (ph - 40) / 2 + 2, 38, 38); g.restore(); txt(u.n, X + 34, Y + 5, u.hp > 0 ? '#ffe08a' : '#a8707a', { f: F9 }); txt(`${u.hp}/${u.max}`, X + w1 - 6, Y + 5, '#fff', { f: F9, al: 'right' }); bar(X + 34, Y + 18, w1 - 41, u.hp, u.max, hpc(u)); bar(X + 34, Y + 24, w1 - 41, u.mp, u.mmax, '#5aa8ff'); }); }
