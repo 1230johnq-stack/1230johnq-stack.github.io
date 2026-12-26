@@ -1,0 +1,27 @@
+name: ashen-star iOS build
+on:
+  push:
+    paths: ['ashen-star/**', '.github/workflows/ashen-star-ios.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults: { run: { working-directory: ashen-star/app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm run sync
+      - name: Build for simulator
+        run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Launch and take a screenshot
+        run: |
+          ID=$(xcrun simctl list devices available | grep -m1 'iPhone.*Pro Max' | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID"
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$ID" com.wongiok.ashenstar
+          sleep 15 && xcrun simctl io "$ID" screenshot shot.png
+      - uses: actions/upload-artifact@v4
+        with: { name: simulator-screenshot, path: ashen-star/app/shot.png }

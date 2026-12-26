@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>잿빛별 이야기</title>
+<meta name="claude:search" content="잿빛별 이야기: 90년대 PC 게임 느낌의 한국어 도트 롤플레잉 게임. 별지기 리안이 되어 마을과 숲, 폐광과 설원을 탐험하고 격자 위에서 턴제 전투를 한다. 베이지색 휴대용 게임기 모양 화면에 십자 단추가 있다. Korean retro pixel-art tactical RPG, classic JRPG style.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="icon" href="assets/icon.png">
+<meta name="theme-color" content="#cdc3a8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+@font-face{font-family:G11;src:url(assets/Galmuri11.woff2) format("woff2")}
+@font-face{font-family:G11B;src:url(assets/Galmuri11-Bold.woff2) format("woff2")}
+@font-face{font-family:G9;src:url(assets/Galmuri9.woff2) format("woff2")}
+:root{color-scheme:light}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:#cdc3a8;color:#4a4032;font:14px G11,"Apple SD Gothic Neo",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#con{height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 0 calc(env(safe-area-inset-bottom,0px)*.6)}
+#bez{flex:1 1 auto;min-height:0;background:#2b2630;display:flex;align-items:center;justify-content:center;overflow:hidden;border-bottom:4px solid #a89d80}
+#screen{display:block;image-rendering:pixelated;touch-action:none}
+#ctl{flex:0 0 auto;height:clamp(176px,29dvh,250px);display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:relative}
+#pad{width:150px;height:150px;position:relative;touch-action:none;flex:none}
+#pad:before,#pad:after{content:"";position:absolute;background:#3a343e;border-radius:9px;box-shadow:0 4px 0 #1f1a24,inset 0 2px 0 #5a5260}
+#pad:before{left:50px;top:0;width:50px;height:150px}
+#pad:after{top:50px;left:0;height:50px;width:150px;box-shadow:0 4px 0 #1f1a24;clip-path:polygon(0 0,100% 0,100% 110%,0 110%)}
+#pad i{position:absolute;z-index:1;border:9px solid transparent}
+#pad .u{left:66px;top:9px;border-bottom-color:#8a8092;border-top:0}#pad .d{left:66px;bottom:9px;border-top-color:#8a8092;border-bottom:0}
+#pad .l{top:66px;left:9px;border-right-color:#8a8092;border-left:0}#pad .r{top:66px;right:9px;border-left-color:#8a8092;border-right:0}
+#pad[data-d=up] .u{border-bottom-color:#ffd75a}#pad[data-d=down] .d{border-top-color:#ffd75a}#pad[data-d=left] .l{border-right-color:#ffd75a}#pad[data-d=right] .r{border-left-color:#ffd75a}
+button{font:inherit;border:0;color:#fff3e0;touch-action:none;cursor:pointer}
+#ab{position:relative;width:150px;height:140px;flex:none}
+#ab button{position:absolute;width:72px;height:72px;border-radius:50%;background:#9c2f3f;box-shadow:0 5px 0 #5e1a28,inset 0 3px 0 #c65a66;font-size:16px}
+#ab .a{right:0;top:6px}#ab .b{left:0;bottom:6px}
+#mn{position:absolute;left:50%;top:8px;transform:translateX(-50%);height:44px;padding:0 6px;background:none!important;color:#5a4f3c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+#mn:before{content:"";width:46px;height:12px;border-radius:7px;background:#6d6453;box-shadow:0 2px 0 #463f33}
+#ab button.on{transform:translateY(4px);box-shadow:0 1px 0 #5e1a28}#mn.on:before{transform:translateY(2px);box-shadow:none}
+button:focus-visible{outline:3px solid #2f6fae;outline-offset:2px}
+@media(max-width:350px){#ctl{padding:0 10px}#ab{width:134px}#ab button{width:64px;height:64px}}
+@media(orientation:landscape) and (max-height:620px),(min-width:760px){
+#con{justify-content:center;flex-direction:row;align-items:stretch;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+#bez{flex:0 1 auto;width:min(calc(100vw - 372px),92dvh);margin:0 186px;border:0}
+#ctl{position:static;height:0;padding:0}
+#pad{position:fixed;left:calc(18px + env(safe-area-inset-left,0px));top:50%;transform:translateY(-50%)}
+#ab{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%)}
+#mn{left:auto;top:auto;transform:none;position:fixed;right:calc(66px + env(safe-area-inset-right,0px));bottom:14px}}
+</style>
+</head>
+<body>
+<main id="con">
+<div id="bez"><canvas id="screen" role="img" aria-label="잿빛별 이야기 게임 화면"></canvas></div>
+<div id="ctl">
+<div id="pad" role="group" aria-label="방향 단추"><i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i></div>
+<button id="mn" data-k="menu">메뉴</button>
+<div id="ab"><button class="b" data-k="b">취소</button><button class="a" data-k="a">확인</button></div>
+</div>
+</main>
+<script src="js/gfx.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/data.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/state.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/field.js"></script>
+<script src="js/story.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+'use strict';
+// 게임 진행 상태, 능력치, 저장, 결제 다리
+let G = null;
+const newHero = (id, lv, eq) => { const h = { id, lv, exp: 0, hp: 1, mp: 1, eq: { w: null, a: null, c: null, ...eq } }; const s = stat(h); h.hp = s.max; h.mp = s.mmax; return h; };
+function stat(h) {
+  const d = HERO[h.id], s = {}; for (const k in d.base) s[k] = Math.floor(d.base[k] + d.gr[k] * (h.lv - 1));
+  s.mov = d.mov; for (const k in h.eq) { const i = IT[h.eq[k]]; if (i) for (const q of ['hp', 'atk', 'def', 'mag', 'res', 'spd', 'mov']) if (i[q]) s[q] += i[q]; }
+  s.max = s.hp; s.mmax = s.mp; return s;
+}
+const skillsOf = h => HERO[h.id].sk.filter(s => s[0] <= h.lv).map(s => s[1]);
+function newGame() {
+  G = { v: 1, party: [newHero('rian', 1, { a: 'ar1' })], inv: { herb: 3 }, gold: 40, F: {}, map: 'home', x: 4, y: 4, dir: 0, time: 0, seen: {} };
+}
+const give = (id, n = 1) => { G.inv[id] = (G.inv[id] || 0) + n; if (G.inv[id] <= 0) delete G.inv[id]; };
+const has = id => G.inv[id] || 0;
+const healAll = () => G.party.forEach(h => { const s = stat(h); h.hp = s.max; h.mp = s.mmax; });
+const avgLv = () => Math.max(...G.party.map(h => h.lv));
+async function join(id, lv, eq) { if (G.party.some(h => h.id === id)) return; G.party.push(newHero(id, Math.max(lv, avgLv()), eq)); Snd.fx('level'); await notice(j(HERO[id].n, '이', '가') + ' 동료가 되었다!', id); }
+async function notice(s, face) {
+  if (FAST) return; await panel(() => { const l = wrap(s, W - 60), h = l.length * 16 + 18 + (face ? 60 : 0), y = (H - h) / 2 - 14; box(18, y, W - 36, h); if (face) g.drawImage(FACE[face], W / 2 - 28, y + 6); l.forEach((t, i) => txt(t, W / 2, y + 9 + (face ? 58 : 0) + i * 16, '#fff3c8', { al: 'center' })); });
+}
+async function getItem(id, n = 1) { give(id, n); Snd.fx('chest'); await notice(`「${IT[id].n}」${n > 1 ? ' ' + n + '개' : ''}${n > 1 ? '를' : (j(IT[id].n, '을', '를').slice(-1))} 얻었다!`); }
+async function getGold(n) { G.gold += n; Snd.fx('coin'); await notice(`은화 ${n}닢을 얻었다!`); }
+
+// ── 저장 ── slot: 'a'(자동), 1~3
+const mem = {};
+const store = { get(k) { try { return localStorage.getItem(k) ?? mem[k] ?? null; } catch { return mem[k] ?? null; } }, set(k, v) { mem[k] = v; try { localStorage.setItem(k, v); } catch { } Native.mirror(k, v); } };
+const SK_ = s => 'ashenstar.save.' + s;
+function save(slot) { if (FAST) return; G.when = Date.now(); store.set(SK_(slot), JSON.stringify(G)); }
+function peek(slot) { try { const d = JSON.parse(store.get(SK_(slot))); return d && d.v === 1 && MAPS[d.map] ? d : null; } catch { return null; } }
+const opt = { m: .7, s: .8, spd: 1, auto: 0 };
+function saveOpt() { store.set('ashenstar.opt', JSON.stringify(opt)); applyOpt(); }
+function applyOpt() { Snd.vol.m = opt.m; Snd.vol.s = opt.s; Snd.apply(); }
+const mapName = m => MAPS[m]?.n || '';
+const hms = t => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`;
+
+// ── 네이티브 앱 다리 ── 웹에서는 결제 없이 시험용으로 열린다.
+const Native = (() => {
+  const C = window.Capacitor, on = !!(C && C.isNativePlatform && C.isNativePlatform()), P = on ? C.Plugins : {};
+  let price = '';
+  const owns = async () => { const r = await P.NativePurchases.getPurchases({ productType: 'inapp', onlyCurrentEntitlements: true }); return r.purchases.some(t => t.productIdentifier === GAME.product && !t.revocationDate); };
+  return {
+    on, get price() { return price; },
+    mirror(k, v) { if (on && P.Preferences) P.Preferences.set({ key: k, value: v }).catch(() => { }); },
+    async boot() {
+      if (!on) return;
+      try { // 웹 저장소가 비워졌으면 기기 저장소에서 되살린다
+        const { keys } = await P.Preferences.keys();
+        for (const k of keys) { const { value } = await P.Preferences.get({ key: k }); if (value && !localStorage.getItem(k)) localStorage.setItem(k, value); }
+      } catch (e) { console.warn(e); }
+      try { const { product } = await P.NativePurchases.getProduct({ productIdentifier: GAME.product, productType: 'inapp' }); price = product.priceString; } catch (e) { console.warn(e); }
+      try { store.set('ashenstar.full', await owns() ? '1' : '0'); } catch (e) { console.warn(e); }
+    },
+    full: () => store.get('ashenstar.full') === '1',
+    async buy() {
+      if (!on) { store.set('ashenstar.full', '1'); return 'ok'; }
+      try { const t = await P.NativePurchases.purchaseProduct({ productIdentifier: GAME.product, productType: 'inapp', quantity: 1 }); if (t && t.transactionId) { store.set('ashenstar.full', '1'); return 'ok'; } return 'fail'; }
+      catch (e) { return /cancel/i.test(String(e && e.message)) ? 'cancel' : 'fail'; }
+    },
+    async restore() {
+      if (!on) return this.full();
+      try { await P.NativePurchases.restorePurchases(); if (await owns()) { store.set('ashenstar.full', '1'); return true; } } catch (e) { console.warn(e); }
+      return false;
+    }
+  };
+})();
+const TXT = '여기까지가 무료로 즐기는 1장입니다. 2장과 3장을 열면 새 동료 도른과 피오, 붉은 협곡의 폐광, 눈의 마을, 잿빛 기사의 비밀이 기다립니다. 한 번만 구매하면 끝까지, 광고 없이 즐길 수 있습니다.';
+async function paywall() {
+  if (Native.full() || FAST) return true;
+  for (; ;) {
+    const L = wrap(TXT, W - 40), bh = 100 + L.length * 14, y = Math.max(4, Math.floor((H - bh - 74) / 2));
+    const under = () => { g.fillStyle = 'rgba(10,6,18,.8)'; g.fillRect(0, 0, W, H); box(8, y, W - 16, bh); txt('이야기는 계속된다', W / 2, y + 10, '#ffe08a', { f: FB, al: 'center' }); ['dorn', 'pio', 'yura'].forEach((f, i) => g.drawImage(FACE[f], W / 2 - 88 + i * 60, y + 26)); L.forEach((s, i) => txt(s, 20, y + 88 + i * 14)); };
+    const r = await menu([{ t: '전체 이야기 열기', r: Native.on ? Native.price : '시험판 무료' }, { t: '구매 복원' }, { t: '나중에' }], { y: y + bh + 4, w: W - 16, under });
+    if (r === 0) { const s = await Native.buy(); if (s === 'ok') { Snd.fx('lamp'); await notice('전체 이야기가 열렸습니다. 고맙습니다!'); return true; } if (s === 'fail') await notice('구매를 마치지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); }
+    else if (r === 1) { if (await Native.restore()) { await notice('구매를 복원했습니다.'); return true; } await notice('복원할 구매 내역이 없습니다.'); }
+    else return false;
+  }
+}
