@@ -195,5 +195,6 @@ async function ending() {
   await fade(1, 1200); fadeA = 0; Snd.play('ending');
   const ps = ['그날 밤, 일곱 개의 별이 모두 하늘에 떴다.', '사람들은 돌아가며 하룻밤씩 등불을 지켰다. 빵집 주인도, 어부도, 글을 막 뗀 아이도.', '도른은 등잔 백 개를 만들었고, 피오는 고아원 지붕에 가장 큰 등을 달았다.', '세라는 새 별자리에 이름을 붙였다. 왼발을 반걸음 뒤로 뺀 기사의 모습이었다.', '그리고 솔미르의 별지기는, 십 년 만에 처음으로 밤에 잤다.'];
   for (const [i, s] of ps.entries()) await panel(() => { drawSky(7, 1); wrap(s, W - 50).forEach((l, q) => txt(l, W / 2, H * .6 + q * 17, '#fdf6e3', { al: 'center' })); txt('▼', W / 2, H - 22, '#ffd75a', { al: 'center', f: F9 }); });
-  await panel(() => { drawSky(7, 1); txt('끝', W / 2, H * .52, '#ffe08a', { al: 'center', f: FT }); txt(GAME.title, W / 2, H * .52 + 34, '#fdf6e3', { al: 'center' }); txt(`여정 ${hms(G.time)}`, W / 2, H * .52 + 52, '#cfe0ff', { al: 'center' }); txt('함께해 주셔서 고맙습니다', W / 2, H * .52 + 76, '#fdf6e3', { al: 'center' }); }); fadeA = 1; loadMap('solmir', 12, 9, 0); save('a'); await fade(0, 800);
+  await panel(() => { drawSky(7, 1); txt('3장 끝', W / 2, H * .6, '#cfe0ff', { al: 'center' }); txt('재의 왕', W / 2, H * .6 + 18, '#ffe08a', { al: 'center', f: FT }); });
+  Snd.play(''); Snd.fx('dark'); await panel(() => { drawSky(7, 1); star8(); wrap('그런데 며칠 뒤, 하늘 한가운데에 아무도 모르는 여덟 번째 별이 떠올랐다.', W - 50).forEach((l, q) => txt(l, W / 2, H * .48 + q * 17, '#fdf6e3', { al: 'center' })); txt('이야기는 계속된다', W / 2, H * .48 + 62, '#ffe08a', { al: 'center', f: FB }); }); fadeA = 1; loadMap('solmir', 12, 9, 0); save('a'); await fade(0, 800);
 }

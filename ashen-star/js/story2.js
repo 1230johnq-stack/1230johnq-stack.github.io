@@ -173,10 +173,10 @@ const MEMS = [
 
 // ── 장면 ──
 async function p2Start() {
-  await convo([['elder', '리안, 마침 잘 왔네. 하늘을 좀 보게.'], ['sera', '별이… 여덟 개예요. 지킴별은 일곱 개뿐인데!'], ['elder', '재의 왕이 잠든 그날 밤부터 떠 있었네. 그런데 그 뒤로 마을이 이상해. 사람들이 자꾸 이름을 잊어버려.'], ['marta', '얘야, 거기 있었구나. 음… 네 이름이… 이름이 뭐였더라?'], ['em', P], ['rian', '할머니? 저예요, 리안!']]);
+  await convo([['elder', '리안, 마침 잘 왔네. 하늘을 좀 보게.'], ['sera', '별이… 여덟 개예요. 지킴별은 일곱 개뿐인데!'], ['elder', '재의 왕이 잠들고 며칠 뒤부터 떠 있었네. 그런데 그 뒤로 마을이 이상해. 사람들이 자꾸 이름을 잊어버려.'], ['marta', '얘야, 거기 있었구나. 음… 네 이름이… 이름이 뭐였더라?'], ['em', P], ['rian', '할머니? 저예요, 리안!']]);
   if (!FAST) { fadeC = '#fff6d8'; Snd.fx('lamp'); shakeT = .8; await fade(1, 500); } M.npc('noa', 13, 9, () => { }, { fix: 1 }); await fade(0, 700); fadeC = '#0a0612';
   await convo([['pio', '하늘에서 사람이 떨어졌어!'], ['noa0', '…여기, 밝다. 너희가 불을 켰어?'], ['rian', '괜찮아? 너, 이름이 뭐야?'], ['noa0', '이름… 없어. 아무도 불러 준 적 없어.'], ['pio', '이름이 없으면 불편한데. 음, 「노아」 어때? 우리 고아원 막내한테 지어 주려던 이름이야.'], ['noa', '노아. …노아. 응. 잠깐만 빌릴게.'], ['noa', '저 여덟 번째 별이 이름을 먹고 있어. 전부 먹으면, 아무도 서로를 부르지 못하게 돼.'], ['elder', '하일렌의 유라 님이라면 아실지도 모르네. 별등에 손을 얹게. 일곱 별이 모두 켜졌으니, 별등에서 별등으로 갈 수 있을 걸세.']]);
-  G.F.p2 = 1; G.lamps = { solmir: [12, 5], belport: [20, 14], hailen: [12, 13], temple: [12, 13], ...G.lamps }; M.npcs = M.npcs.filter(n => n.s !== 'noa'); await notice('이제 별등을 조사하면 다른 별등으로 이동할 수 있다!'); await chapterCard('2부', '이름 없는 별'); loadMap('solmir', P.x, P.y, P.dir); save('a');
+  G.F.p2 = 1; G.lamps = { solmir: [12, 5], belport: [20, 14], hailen: [12, 13], temple: [12, 13], ...G.lamps }; M.npcs = M.npcs.filter(n => n.s !== 'noa'); await notice('이제 별등을 조사하면 다른 별등으로 이동할 수 있다!'); await chapterCard('4장', '이름 없는 별'); loadMap('solmir', P.x, P.y, P.dir); save('a');
 }
 async function yuraStar() {
   await convo([['yura', '여덟 번째 별이라… 결국 떠올랐구나.'], ['rian', '알고 계셨어요?'], ['yura', '아주 오래전, 하늘에는 별이 여덟이었단다. 일곱에는 이름을 붙이고 지킴별이라 불렀지. 하나는… 책마다 자리가 긁혀 있더구나.'], ['sera', '긁혀 있다고요? 잊은 게 아니라… 누가 지운 거예요?'], ['yura', '별지기들끼리만 전해 오는 말이 있단다. 「여덟째를 묻지 마라. 부끄러우니.」 왜 부끄러운지는 아무도 모르지.'], ['noa', '…잊어버렸구나.'], ['yura', '이름 없는 것은 이름을 부러워한단다. 그 별이 사람들의 이름을 거두어 가는 게야.'], ['sera', '막을 방법이 있을까요?'], ['yura', '모든 이름을 적어 두는 도서관이 있었다. 백 년 전 안개섬과 함께 가라앉았는데, 요즘 다시 떠올랐다더구나.'], ['yura', '벨포트 부두에서 해인이라는 선장을 찾거라. 안개섬에 갈 배는 그 사람 것뿐이야.']]); G.F.yura2 = 1; save('a');
@@ -226,7 +226,7 @@ async function ending2() {
   const s = starName(); if (!FAST) {
     fadeA = 0; fadeC = '#0a0612'; Snd.play('ending'); const ps = [`그날 밤, 여덟 번째 별이 하늘 한가운데에 떴다. 이름은 「${s}」.`, '사람들의 이름은 하나씩 집으로 돌아왔다. 마르타는 리안의 이름을 백 번 불렀다.', '해인 선장은 배에 「소라호」라고 새겼고, 오아시스의 아이는 아홉 살이 되었다.', '바르도의 빵집에는 줄이 생겼다. 피오는 스물네 개를 샀다. 하나는 별의 몫이었다.', '할머니들은 조금 다른 옛이야기를 들려준다. 별은 여덟이고, 왕은 나쁜 사람이 아니라 지친 사람이었다고.', '솔미르 별등 옆에는 지키는 순서를 적은 종이가 붙어 있다. 맨 위의 이름은 언제나 「온」. 그 옆에는 작은 글씨로 「쉬는 중」.', '별이 유난히 밝은 밤이면 푸른 머리의 아이가 언덕에 놀러 온다. 둘은 별을 세다가, 먼저 하품한 사람이 진 것으로 한다.'];
     for (const t of ps) await panel(() => { drawSky(7, 1); star8(); wrap(t, W - 50).forEach((l, q) => txt(l, W / 2, H * .58 + q * 17, '#fdf6e3', { al: 'center' })); txt('▼', W / 2, H - 22, '#ffd75a', { al: 'center', f: F9 }); });
-    await panel(() => { drawSky(7, 1); star8(); txt('진짜 끝', W / 2, H * .5, '#ffe08a', { al: 'center', f: FT }); txt(GAME.title, W / 2, H * .5 + 34, '#fdf6e3', { al: 'center' }); txt(`여정 ${hms(G.time)}`, W / 2, H * .5 + 52, '#cfe0ff', { al: 'center' }); txt('여러분의 이름도 누군가 부르고 있습니다', W / 2, H * .5 + 76, '#fdf6e3', { al: 'center' }); }); fadeA = 1;
+    await panel(() => { drawSky(7, 1); star8(); txt('끝', W / 2, H * .5, '#ffe08a', { al: 'center', f: FT }); txt(GAME.title, W / 2, H * .5 + 34, '#fdf6e3', { al: 'center' }); txt(`여정 ${hms(G.time)}`, W / 2, H * .5 + 52, '#cfe0ff', { al: 'center' }); txt('여러분의 이름도 누군가 부르고 있습니다', W / 2, H * .5 + 76, '#fdf6e3', { al: 'center' }); }); fadeA = 1;
   } loadMap('solmir', 11, 7, 1); save('a'); await fade(0, 800); await convo([['noa', '왔어? 내가 별의 탑을 열어 뒀어. 오를 때마다 모양이 바뀌는 탑이야.'], ['noa', '심심하면 나한테 말 걸어 줘. 이름 불러 주는 것도 좋고!']].map(a => a));
 }
 
