@@ -1,7 +1,6 @@
 name: ashen-star iOS build
-on:
-  push:
-    paths: ['ashen-star/**', '.github/workflows/ashen-star-ios.yml']
+# 자동 빌드는 꺼 두었다. 다시 켜려면 아래를 push / paths: ['ashen-star/**'] 로 바꾼다.
+on: workflow_dispatch
 permissions:
   contents: read
 jobs:

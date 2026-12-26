@@ -20,16 +20,26 @@ const Snd = (() => {
     sad: { bpm: 70, ch: 'Am Em F C Dm Am F E', arp: .05, mel: 'e5.4 c5.2 a4.2 b4.4 g4.4 a4.2 c5.2 f5.4 e5.6 r.2 f5.3 e5.1 d5.4 c5.2 b4.2 a4.4 c5.2 a4.2 f4.4 g#4.8' },
     ending: { bpm: 88, ch: 'C G Am Em F C F G C G Am Em F G C C', arp: .055, mel: 'g5.4 e5.2 g5.2 d5.6 b4.2 c5.3 d5.1 e5.2 a5.2 g5.6 r.2 a5.3 g5.1 f5.2 a5.2 g5.2 e5.2 c5.4 a4.2 c5.2 f5.2 e5.2 d5.6 r.2 c6.4 g5.2 e5.2 b5.4 d5.4 a5.2 c6.2 e6.2 c6.2 b5.6 g5.2 a5.3 b5.1 c6.2 f5.2 g5.2 d6.2 b5.4 c6.8 r.8' }
   };
+  // 아이폰은 화면을 끄거나 전화를 받거나 다른 앱에 다녀오면 소리 장치가 멈춘 채 되살아나지 않을 때가 있다.
+  // 터치할 때마다 장치의 시계가 가는지 보고, 멈춰 있으면 새로 만든다.
+  let born = 0, seen = 0, moved = 0, ran = false, away = false;
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const pulse = () => { if (ac && ac.currentTime !== seen) { seen = ac.currentTime; moved = performance.now(); if (ac.state === 'running') ran = true; } };
   function init() {
-    if (ac) { if (ac.state !== 'running') ac.resume().catch(() => { }); return; }
+    if (ac) {
+      const t = performance.now(), dead = ac.state !== 'running' || t - moved > 500; if (t - born < 700 || !dead && !(away && touch)) { if (ac.state !== 'running') ac.resume().catch(() => { }); return; }
+      if (!ran && ac.state === 'suspended' && t - born < 1500) { ac.resume().catch(() => { }); return; }
+      try { ac.close().catch(() => { }); } catch { } ac = null;
+    }
+    away = false; ran = false;
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { } // 아이폰 무음 스위치가 켜져 있어도 들리게
-    ac = new A(); master = ac.createDynamicsCompressor(); master.connect(ac.destination);
+    try { ac = new A(); } catch (e) { ac = null; console.warn(e); return; } born = moved = performance.now(); seen = 0; if (ac.state !== 'running') ac.resume().catch(() => { }); master = ac.createDynamicsCompressor(); master.connect(ac.destination);
     mus = ac.createGain(); fx = ac.createGain(); mus.connect(master); fx.connect(master); apply();
     for (const [n, d] of [['p25', .25], ['p12', .125], ['p50', .5]]) { const r = new Float32Array(24), im = new Float32Array(24); for (let i = 1; i < 24; i++) im[i] = 2 / (i * Math.PI) * Math.sin(Math.PI * i * d); waves[n] = ac.createPeriodicWave(r, im); }
     noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const nd = noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    const c = cur; cur = ''; if (c) play(c);
-    timer = setInterval(tick, 60);
+    if (tr) next = ac.currentTime + .08; else { const c = cur; cur = ''; if (c) play(c); } // 듣던 곡은 멈춘 자리부터 잇는다
+    if (!timer) timer = setInterval(() => { pulse(); tick(); }, 60);
   }
   const apply = () => { if (ac) { mus.gain.value = vol.m * .8; fx.gain.value = vol.s; } };
   function tone(w, f, t, d, v, out = mus, slide) {
@@ -54,7 +64,7 @@ const Snd = (() => {
     tr = n ? load(n) : null; pos = 0; next = ac.currentTime + .08;
   }
   function tick() {
-    if (!tr || ac.state !== 'running') return;
+    if (!tr || !ac || document.hidden || ac.state !== 'running') return;
     if (next < ac.currentTime - .5) next = ac.currentTime + .05;
     const e = 30 / tr.q.bpm;
     while (next < ac.currentTime + .22) {
@@ -80,6 +90,7 @@ const Snd = (() => {
   };
   // 터치 기기는 손을 뗄 때(pointerup·touchend·click)에만 소리 재생을 허락한다. 누를 때 켜면 계속 멈춰 있다.
   for (const e of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, init, { capture: true, passive: true });
-  document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
+  document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) { away = true; ac.suspend().catch(() => { }); } else ac.resume().catch(() => { }); });
+  addEventListener('pageshow', e => { if (e.persisted) away = true; });
   return { init, play, vol, apply, TUNES, load, get cur() { return cur; }, fx: n => { if (ac && ac.state === 'running' && FX[n]) FX[n](ac.currentTime + .005); } };
 })();
