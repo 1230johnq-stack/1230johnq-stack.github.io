@@ -126,6 +126,10 @@ function drawField() {
   const wf = e < 1 ? 1 + Math.floor(P.wk / .11) % 2 : 0; if (!P.hide) { trail.slice(0, G.party.length - 1).forEach((t, i) => { const X = (t.fx + (t.x - t.fx) * e) * T + 8, Y = (t.fy + (t.y - t.fy) * e) * T + 14; L.push({ y: Y - .5 - i * .1, d: () => drawSpr(g, G.party[i + 1].id, X - cam.x, Y - cam.y, t.dir, wf) }); }); L.push({ y: py + 14, d: () => { drawSpr(g, 'rian', px + 8 - cam.x, py + 14 - cam.y, P.dir, wf); em(P, px + 8 - cam.x, py + 14 - cam.y); } }); }
   L.sort((a, b) => a.y - b.y).forEach(o => o.d());
   weather(); lighting(px, py);
+  if (!busy) { // 말을 걸어야 이야기가 진행되는 사람과, 그 사람이 있는 집 문 위의 느낌표
+    const mark = (x, y) => { const b = Math.round(Math.abs(Math.sin(now / 260)) * 3); x = Math.round(x - cam.x); y = Math.round(y - cam.y) - b; box(x - 8, y - 17, 16, 17); txt('!', x, y - 15, '#ffb04a', { al: 'center', f: FB }); };
+    for (const n of M.npcs) if (mustTalk(n)) mark(n.px * T + 8, n.py * T - 12); for (const h of M.houses) if (h.o.to && mustEnter(h.o.to)) mark((h.x + (h.o.door ?? (h.w >> 1))) * T + 8, (h.y + h.h) * T - 25);
+  }
   if (banner && now - banner.t < 2400) { const a = (now - banner.t) / 2400, s = a < .12 ? a / .12 : a > .85 ? (1 - a) / .15 : 1, w = tw(banner.s, FB) + 34; g.globalAlpha = s; box(W / 2 - w / 2, 25, w, 22); txt(banner.s, W / 2, 30, '#ffe08a', { f: FB, al: 'center' }); g.globalAlpha = 1; }
   if (!busy) { g.globalAlpha = .85; box(W - 30, 3, 27, 18); for (let i = 0; i < 3; i++) { g.fillStyle = '#ffe08a'; g.fillRect(W - 22, 8 + i * 3, 11, 1); } box(W - 60, 3, 27, 18); g.fillStyle = '#ffe08a'; g.fillRect(W - 53, 8, 4, 8); g.fillRect(W - 49, 9, 5, 8); g.fillRect(W - 44, 8, 4, 8); g.fillStyle = '#8a5a2a'; g.fillRect(W - 49, 9, 1, 8); g.fillRect(W - 44, 8, 1, 8); g.fillStyle = '#c23b46'; g.fillRect(W - 47, 12, 2, 2); g.globalAlpha = 1; }
 }

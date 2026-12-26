@@ -24,6 +24,13 @@ const starName = () => G.F.star || '노아';
     return `이야기를 모두 마쳤다. 솔미르의 ${j(starName(), '이', '가')} 별의 탑으로 안내해 준다. 벨포트 게시판에는 수배 전단이 붙어 있다. (최고 기록 ${G.F.best || 0}층)`;
   };
 }
+// ── 느낌표 ── 말을 걸어야 이야기가 진행되는 사람: [인물, 지도, 조건]
+const TALKS = [
+  ['elder', 'solmir', () => !F('start') || F('end') && !F('p2')], ['dorn', 'belport', () => F('ch1') && !F('dorn')], ['yura', 'yura', () => F('ch2') && !F('yura') || F('p2') && !F('yura2')],
+  ['haein', 'belport', () => F('yura2') && !F('isleIn') || F('ch4') && !F('oasisIn')], ['haein', 'isle', () => F('owl') && !F('oasisIn')], ['jamila', 'ojam', () => F('ch4') && !F('jam') || F('djinn') && !F('ch5')], ['noa', 'altar', () => F('ch5') && !F('backIn')]
+];
+const mustTalk = n => TALKS.some(([s, m, c]) => s === n.s && m === G.map && c());
+const mustEnter = map => TALKS.some(([, m, c]) => m === map && c()); // 그 사람이 있는 집
 // ── 별등 사이 이동 ──
 async function lampTravel() {
   if (FAST || !F('p2') || G.map === 'stower') return; const l = Object.keys(G.lamps).filter(k => k !== G.map && MAPS[k] && k !== 'stower'); if (!l.length) return;
