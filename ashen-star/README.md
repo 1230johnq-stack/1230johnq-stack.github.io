@@ -20,7 +20,7 @@
 1. App Store Connect에서 유료 앱 계약, 세금, 은행 정보를 마친다.
 2. Apple Developer에서 번들 ID `com.wongiok.ashenstar`를 등록하고, App Store Connect에서 앱과 비소모성 앱 내 구입 `com.wongiok.ashenstar.full`을 만든다.
 3. App Store Connect의 사용자 및 액세스 → 통합에서 관리자 권한 API 키를 만들고, 이 저장소의 Settings → Secrets and variables → Actions에 `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`(파일 내용 전체), `APPLE_TEAM_ID`를 넣는다.
-4. `app/BUILD`의 숫자를 올려 푸시하면 GitHub의 맥이 빌드하고 서명해서 App Store Connect에 올린다. 비밀값이 없으면 빌드만 한다.
+4. `app/build-number.txt`의 숫자를 올려 푸시하면 GitHub의 맥이 빌드하고 서명해서 App Store Connect에 올린다. 비밀값이 없으면 빌드만 한다.
 5. TestFlight에서 구매와 「이전 구매 내역 불러오기」를 시험하고, 앱 내 구입을 앱 버전에 붙여 심사를 낸다.
 
 맥이 있으면 `cd app && npm ci && npm run open`으로 Xcode에서 직접 올려도 된다.

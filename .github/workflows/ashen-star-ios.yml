@@ -1,9 +1,9 @@
 name: ashen-star iOS build
-# ashen-star/app/BUILD 의 숫자를 바꿔 올릴 때만 돈다. 비밀값 네 개가 등록되어 있으면 App Store Connect 까지 올린다.
+# ashen-star/app/build-number.txt 의 숫자를 바꿔 올릴 때만 돈다. 비밀값 네 개가 등록되어 있으면 App Store Connect 까지 올린다.
 on:
   workflow_dispatch:
   push:
-    paths: ['ashen-star/app/BUILD']
+    paths: ['ashen-star/app/build-number.txt']
 permissions:
   contents: read
 jobs:
@@ -42,7 +42,7 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci && npm run sync
       - name: Archive for the App Store
-        run: xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath build/App.xcarchive CURRENT_PROJECT_VERSION="$(cat BUILD)" CODE_SIGNING_ALLOWED=NO -quiet
+        run: xcodebuild archive -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath build/App.xcarchive CURRENT_PROJECT_VERSION="$(cat build-number.txt)" CODE_SIGNING_ALLOWED=NO -quiet
       - name: Check the archive
         run: |
           APP=build/App.xcarchive/Products/Applications/App.app
