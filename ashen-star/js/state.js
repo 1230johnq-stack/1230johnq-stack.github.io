@@ -27,11 +27,12 @@ async function notice(s, face) {
 async function getItem(id, n = 1) { give(id, n); Snd.fx('chest'); await notice(`「${IT[id].n}」${n > 1 ? ' ' + n + '개' : ''}${n > 1 ? '를' : (j(IT[id].n, '을', '를').slice(-1))} 얻었다!`); }
 async function getGold(n) { G.gold += n; Snd.fx('coin'); await notice(`은화 ${n}닢을 얻었다!`); }
 
-// ── 저장 ── 'a': 자동 저장. 1~3: 직접 저장이 있던 때의 기록으로, 불러오기만 한다.
+// ── 저장 ── 이야기마다 칸을 하나씩 쓰고, 자동 저장은 지금 하는 이야기의 칸(G.slot)에만 남는다. 새 이야기가 다른 이야기를 덮지 않는다.
+const SLOTS = ['a', 1, 2, 3, 4, 5];
 const mem = {};
 const store = { get(k) { try { return localStorage.getItem(k) ?? mem[k] ?? null; } catch { return mem[k] ?? null; } }, set(k, v) { mem[k] = v; try { localStorage.setItem(k, v); } catch { } Native.mirror(k, v); } };
 const SK_ = s => 'ashenstar.save.' + s;
-function save(slot) { if (FAST) return; G.when = Date.now(); store.set(SK_(slot), JSON.stringify(G)); }
+function save() { if (FAST) return; G.when = Date.now(); store.set(SK_(G.slot || 'a'), JSON.stringify(G)); }
 function peek(slot) { try { const d = JSON.parse(store.get(SK_(slot))); return d && d.v === 1 && MAPS[d.map] ? d : null; } catch { return null; } }
 const opt = { m: .7, s: .8, spd: 1, auto: 0 };
 function saveOpt() { store.set('ashenstar.opt', JSON.stringify(opt)); applyOpt(); }

@@ -12,6 +12,6 @@ function makeBot() {
       const chests = async (skip = []) => { for (const o of M.objs.filter(o => o.o === 'chest')) { if (!findPath(o.x, o.y, true)) { log.push(`아직 닿지 않는 상자 ${G.map} ${o.x},${o.y}`); continue; } await go(o.x, o.y, true); } own(); };
       const lamp = async () => { const l = M.objs.find(o => o.o === 'lamp'); await go(l.x, l.y, true); };
       const hunt = async () => { for (let k = 0; k < 3000 && M.mons.length; k++) { grace = 0; const c = M.mons.map(m => findPath(m.x, m.y)).filter(r => r && r.length).sort((a, b) => a.length - b.length)[0]; if (!c) { await sleep(); continue; } const ok = step(c[0]); P.t = 1; if (ok) arrive(); await idle(); heal(); } };
-      const st = s => log.push(`· ${s}: Lv${G.party.map(h => h.lv).join('/')} 은화 ${G.gold} 전투 ${fights}`);
+      const st = s => { (window.snaps ||= {})[s] = JSON.stringify(G); log.push(`· ${s}: Lv${G.party.map(h => h.lv).join('/')} 은화 ${G.gold} 전투 ${fights}`); };
       return { log, sleep, idle, heal, go, buy, own, every, chests, lamp, hunt, st };
 }

@@ -26,6 +26,7 @@ const { chromium } = require('playwright'), path = require('path');
         for (const h of G.party) for (const k in h.eq) if (h.eq[k] && !canWear(h.id, h.eq[k])) throw Error('착용 불가 ' + h.eq[k]); const e = Object.keys(MAPS).filter(k => { try { loadMap(k); return false; } catch (e) { log.push(k + e); return true; } }); return { ok: !e.length, log };
       } catch (e) { return { ok: false, log: [...log, 'X ' + e.message + ' @' + G.map + ' ' + P.x + ',' + P.y + ' ' + (e.stack || '').split('\n').slice(1, 4)] }; }
     });
+    if (process.env.DUMP) require('fs').writeFileSync(process.env.DUMP, JSON.stringify(await p.evaluate(() => snaps)));
     console.log(`── ${n + 1}회차 ${r.ok ? '완주' : '실패'}\n` + r.log.join('\n')); if (errs.length) console.log('오류:', [...new Set(errs)].slice(0, 5).join('\n')); if (!r.ok || errs.length) bad++; await p.close();
   })); await b.close(); process.exit(bad ? 1 : 0);
 })();
