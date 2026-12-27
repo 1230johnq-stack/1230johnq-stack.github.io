@@ -1,0 +1,5 @@
+// 규칙만 빠르게 돌려 난이도를 본다. node test.mjs [판 수] [실력 번호]
+import { Sim, bot } from './js/sim.js';
+// 사람처럼 늦게 보고 조금 빗나가게 움직인다
+const lags = { 0: 16, .55: 12, 1: 7 };
+for (const [sk, shop] of [[0, {}], [.55, {}], [1, {}], [1, { hp: 8, dmg: 8, cap: 8 }]].filter((_, i) => process.argv[3] === undefined || i === +process.argv[3])) { const R = [], lag = lags[sk]; for (let g = 0; g < (+process.argv[2] || 14); g++) { const s = new Sim(shop); let t = 0, k = 0; const st = []; while (!s.dead && t < 60 * 20) { if (!(k++ % lag)) { bot(s, sk); const a = Math.atan2(s.in.x, s.in.z) + (Math.random() - .5) * 1.6 * (1 - sk * .7), m = Math.hypot(s.in.x, s.in.z); s.in.x = Math.sin(a) * m; s.in.z = Math.cos(a) * m; } s.step(1 / 40); t += 1 / 40; if (s.stage > st.length) st.push(t | 0); } R.push([s.stage, s.kills, t / 60, s.lv, s.wage, s.killer, st]); if ([s.p.x, s.p.z, s.p.hp].some(Number.isNaN)) throw 'NaN'; } R.sort((a, b) => a[0] - b[0]); const m = R[R.length >> 1]; console.log(`실력 ${sk} 상점 ${JSON.stringify(shop)}: 단계 ${R.map(r => r[0]).join(' ')} | 가운데 판: ${m[1]}마리 ${m[2].toFixed(1)}분 레벨 ${m[3]} 품삯 ${m[4] | 0} 사인 ${m[5]} | 단계 시작(초) ${m[6].join(' ')}`); }
