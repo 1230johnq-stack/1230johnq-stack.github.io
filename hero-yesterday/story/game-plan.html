@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>용사님은 어제 죽었습니다: 게임 구상</title>
+<style>
+:root{--bg:#faf7f0;--card:#fffdf8;--ink:#2a2622;--sub:#6d6358;--ac:#9a4f22;--line:#ddd3c0;--sky:#e9dfc6;--gr:#b9ad86;--on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b1917;--card:#252220;--ink:#e6dfd3;--sub:#aa9f91;--ac:#e0a06a;--line:#3f3932;--sky:#36322c;--gr:#57503f;--on:#1b1917}}
+:root[data-theme=dark]{--bg:#1b1917;--card:#252220;--ink:#e6dfd3;--sub:#aa9f91;--ac:#e0a06a;--line:#3f3932;--sky:#36322c;--gr:#57503f;--on:#1b1917}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.75 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:break-word}
+main{max-width:42em;margin:0 auto;padding:48px 20px 88px}h1{font-size:29px;line-height:1.35;margin:0 0 14px;text-wrap:balance}h2{font-size:22px;line-height:1.4;margin:60px 0 12px;padding-top:26px;border-top:1px solid var(--line)}h3{font-size:18px;margin:30px 0 6px}p{margin:0 0 1em}ul{padding-left:1.2em;margin:0 0 1em}li{margin:.35em 0}.lead{font-size:18.5px}.s{color:var(--sub);font-size:14.5px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:18px 0}.box svg{width:100%;height:auto;display:block;border-radius:8px;background:var(--sky)}
+.say{min-height:3.6em;margin:12px 0}.bt{display:grid;grid-template-columns:1fr 1fr;gap:8px}button{font:inherit;font-size:15.5px;min-height:46px;padding:8px 10px;border-radius:9px;border:1px solid var(--ac);background:none;color:var(--ink);cursor:pointer}button:disabled{opacity:.35;cursor:default}button.k{background:var(--ac);color:var(--on)}button:focus-visible{outline:3px solid var(--ac);outline-offset:2px}.w{grid-column:1/-1}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15.5px;line-height:1.6}td,th{text-align:left;vertical-align:top;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}th{color:var(--sub);font-weight:600;font-size:14px}td:first-child{white-space:nowrap;font-weight:600}
+#foe{transition:transform .35s}@media(prefers-reduced-motion:reduce){#foe{transition:none}}
+</style></head><body><main>
+<h1>싸움을 못하는 용사의 RPG</h1>
+<p class="lead">주인공 마루는 짐꾼이라 칼을 쓸 줄 모릅니다. 할 줄 아는 것은 짐 싸기, 무게 보기, 그리고 둘러대기입니다. 이 세 가지를 그대로 게임의 조작으로 삼습니다.</p>
+<p>소설에서 가장 웃긴 장면들은 전부 여기서 나왔습니다. 도끼가 무거워 도깨비가 제풀에 넘어지고, 배낭이 뒤집혀 가마솥이 쏟아지고, 버섯국을 먹다가 “수련 중이다”라고 우깁니다. 플레이어가 그 장면을 읽는 대신 직접 하게 만드는 것이 목표입니다.</p>
+
+<h2>1. 싸움: 때리지 않고 넘어뜨린다</h2>
+<p>적에게 체력이 없습니다. 대신 <b>기울기</b>가 있습니다. 적은 다음에 어느 쪽으로 얼마나 세게 휘두를지 미리 보여 줍니다. 반대쪽으로 비키면 헛친 무게만큼 적이 기울고, 끝까지 기울면 넘어집니다. 급하면 배낭에서 짐을 꺼내 쏟습니다.</p>
+<div class="box"><svg viewBox="0 0 360 190" role="img" aria-label="마루와 도깨비가 마주 선 전투 장면"><rect y="150" width="360" height="40" style="fill:var(--gr)"/>
+<g id="me"><rect x="36" y="86" width="34" height="46" rx="5" fill="#7a5230"/><rect x="36" y="86" width="34" height="12" rx="4" fill="#96683f"/><path d="M40 100l5 6 5-6 5 6 5-6 5 6" fill="none" stroke="#f4ead2" stroke-width="3"/><rect x="66" y="98" width="28" height="36" rx="6" fill="#8fa0ad"/><rect x="66" y="70" width="28" height="28" rx="8" fill="#aebdc8"/><rect x="76" y="80" width="18" height="5" fill="#2a2622"/><rect x="69" y="132" width="9" height="20" fill="#5d6b76"/><rect x="83" y="132" width="9" height="20" fill="#5d6b76"/></g>
+<g id="foe" style="transform-origin:255px 152px"><rect x="222" y="66" width="66" height="66" rx="14" fill="#b2563f"/><rect x="226" y="30" width="58" height="48" rx="16" fill="#c96a50"/><path d="M234 32l-6-20 16 14zM276 32l6-20-16 14z" fill="#f0dfb4"/><circle cx="244" cy="52" r="4" fill="#2a2622"/><circle cx="266" cy="52" r="4" fill="#2a2622"/><path d="M244 66q11 7 22 0" fill="none" stroke="#2a2622" stroke-width="3"/><rect x="230" y="130" width="16" height="23" fill="#7c3a2b"/><rect x="264" y="130" width="16" height="23" fill="#7c3a2b"/><rect x="292" y="44" width="7" height="84" fill="#6b4a2c"/><path d="M284 40h24q12 16 0 32h-24z" fill="#8d99a3"/></g>
+<g id="gauge"><rect x="165" y="170" width="180" height="8" rx="4" fill="#2a2622" opacity=".25"/><rect x="253" y="166" width="4" height="16" fill="#2a2622" opacity=".5"/><circle id="dot" cx="255" cy="174" r="8" fill="#c0392b"/></g><text id="hp" x="16" y="180" font-size="17" fill="#c0392b"></text></svg>
+<p class="say" id="say" aria-live="polite"></p><div class="bt" id="bt"></div><p class="s" style="margin:12px 0 0">규칙만 보여 주는 거친 스케치입니다. 그림은 새로 그립니다. 빨간 점이 막대 끝에 닿으면 도깨비가 넘어집니다.</p></div>
+<p>한 판마다 “지금 비킬까, 짐을 던질까”를 고르게 됩니다. 던진 짐은 주워야 다시 쓸 수 있습니다. 배낭이 무거우면 던지는 힘은 세지지만 마루도 잘 넘어집니다.</p>
+
+<h2>2. 배낭: 꿀꺽이 배 속에 짐 넣기</h2>
+<p>배낭은 네모 칸입니다. 솥은 네 칸, 장작은 길쭉하게 세 칸, 만두는 한 칸. <b>무엇을 어디에 넣느냐가 곧 전투력</b>입니다. 위쪽에 넣은 것이 먼저 쏟아지고, 붙여 넣으면 함께 쏟아집니다. 머릿기름 옆에 장작을 두면 불붙은 장작이 굴러가는 식입니다.</p>
+<p>그리고 배낭이 살아 있습니다. 밤마다 꿀꺽이가 짐 하나를 먹고 엉뚱한 것을 뱉습니다. 먹이를 잘 주면 귀한 것을 뱉고, 굶기면 아끼는 것을 먹습니다. 다음 날 아침 뚜껑을 여는 재미가 매일 하나씩 생깁니다. 귀여운 펫과 웃음 담당을 꿀꺽이가 함께 맡습니다.</p>
+
+<h2>3. 둘러대기: 들키면 끝장</h2>
+<p>마을에서는 사람들이 용사에게 이것저것 묻습니다. 대답은 다온의 공책에 남고, <b>한번 한 거짓말은 뒤에서 다시 돌아옵니다.</b></p>
+<div class="box"><p style="margin:0"><b>다온</b><br><span id="q">“용사님은 버섯을 싫어하신다던데, 그거 버섯국 아니에요?”</span></p><div class="bt" id="lie" style="margin-top:12px"></div><p class="say" id="note" aria-live="polite" style="margin-bottom:0"></p></div>
+<p>진짜 용사가 어떤 사람이었는지는 마루의 장부를 뒤져 알아냅니다. 왼손잡이라는 기록, 버섯을 건져 냈다는 기록이 단서입니다. 그러다 보면 플레이어도 의심하게 됩니다. 이 사람, 왜 버섯만두를 먹었지?</p>
+
+<h2>동료는 능력치가 아니라 수법이 다르다</h2>
+<div class="tw"><table><tr><th>동료</th><th>싸울 때</th><th>길에서</th></tr>
+<tr><td>서리</td><td>넘어진 적을 삽으로 묻어 다시 못 일어나게 함</td><td>땅을 파서 숨은 것을 찾음</td></tr>
+<tr><td>보름 할머니</td><td>적을 통째로 들어 다른 적 위에 얹음</td><td>만두를 쪄 줌. 먹을 때마다 외상이 늘어남</td></tr>
+<tr><td>다온</td><td>적의 버릇을 적어 두 수 앞까지 보여 줌</td><td>질문으로 비밀을 캐냄</td></tr>
+<tr><td>모란</td><td>적에게 번호표를 줘서 차례를 뒤로 미룸</td><td>작은 글씨를 읽어 줌</td></tr>
+<tr><td>덕배</td><td>폼을 잡으면 가끔 적이 먼저 도망감</td><td>생강 만두. 효과는 먹어 봐야 앎</td></tr></table></div>
+
+<h2>이야기는 일곱 장으로</h2>
+<div class="tw"><table><tr><th>장</th><th>소설</th><th>새로 생기는 놀이</th><th>끝낼 때 남는 궁금증</th></tr>
+<tr><td>1</td><td>만두, 여덟 번째 용사</td><td>넘어뜨리기, 배낭</td><td>왜 알면서 먹었나</td></tr>
+<tr><td>2</td><td>지각한 자객, 외상 삼천 그릇</td><td>동료, 둘러대기</td><td>누가 숨구멍 뚫린 관을 맞췄나</td></tr>
+<tr><td>3</td><td>용사학 박사, 마왕의 편지</td><td>답장 쓰기. 어떻게 쓰느냐에 따라 마왕이 보내는 물건이 달라짐</td><td>이 마왕, 이상하게 착하다</td></tr>
+<tr><td>4</td><td>동상, 빈 무덤</td><td>들어 보고 무게로 진짜를 가려내기</td><td>용사는 어디로 갔나</td></tr>
+<tr><td>5</td><td>두 가짜, 덕배</td><td>잠입 대신 번호표 받고 기다리기</td><td>일곱 사람은 어떻게 됐나</td></tr>
+<tr><td>6</td><td>작은 글씨</td><td>1장부터 모은 장부와 모란의 서류 맞춰 보기</td><td>제47조가 뭐길래</td></tr>
+<tr><td>7</td><td>결투, 제47조, 내 짐</td><td>할머니와 짜고 치는 가짜 결투, 장부로 하는 마지막 싸움</td><td>공주가 용을 납치했다</td></tr></table></div>
+<p style="margin-top:1.2em"><b>마지막 싸움에는 칼이 없습니다.</b> 운월이 발뺌할 때마다 그동안 모은 장부에서 맞는 증거를 골라 들이댑니다. 마을에서 밥값을 깎으며 적어 둔 하찮은 기록이 여기서 무기가 됩니다. 덕배가 짐을 대신 지기 때문에, 처음으로 배낭 없이 싸우는 판이기도 합니다.</p>
+
+<h2>첫 게임에서 배운 것</h2>
+<ul><li><b>레벨 올리기 싸움은 없앱니다.</b> 길에서 만나는 적은 수를 줄이고, 하나하나 푸는 맛이 다르게 만듭니다.</li><li><b>자동 전투가 필요 없는 싸움</b>으로 만듭니다. 한 판이 1분 안팎이면 됩니다.</li><li><b>장마다 궁금증 하나를 남기고 끊습니다.</b> 위 표의 마지막 칸이 그것입니다.</li><li><b>웃음은 대사에만 두지 않습니다.</b> 쏟아지고 미끄러지고 굴러가는 것 자체가 웃겨야 합니다.</li></ul>
+
+<h2>새로 만들 것과 가져다 쓸 것</h2>
+<div class="tw"><table><tr><td>새로</td><td>인물 전원, 도깨비와 마을과 지도, 전투, 배낭, 둘러대기, 음악</td></tr><tr><td>가져다 씀</td><td>화면에 안 보이는 기반: 저장, 소리 재생, 대화창, 결제, 앱스토어에 올리는 과정</td></tr></table></div>
+<p style="margin-top:1.2em">그림은 서양 판타지 대신 <b>우리 옛이야기 분위기</b>를 권합니다. 도깨비, 주막, 나루터, 엿장수가 나오는데 용사 혼자 번쩍이는 서양 갑옷을 입고 있어서, 서 있기만 해도 가짜 티가 나고 웃깁니다.</p>
+
+<h2>먼저 1장만 만들어 봅니다</h2>
+<p>20분쯤 되는 1장을 먼저 만들어 직접 해 보시고, 거기서 재미가 없으면 규칙부터 고칩니다. 재미있다고 하시면 나머지 여섯 장으로 넘어갑니다.</p>
+<p>가장 걱정되는 점은 두 가지입니다. 넘어뜨리기가 금방 뻔해질 수 있어서 적마다 버릇이 확실히 달라야 합니다. 그리고 배낭 정리는 작은 전화기 화면에서 손가락으로 하기 답답할 수 있습니다. 둘 다 1장에서 확인됩니다.</p>
+</main><script>
+const $=i=>document.getElementById(i);let t,hp,turn,it,cur,end;
+const P=[['R',2,'도깨비가 도끼를 <b>오른쪽</b>으로 크게 휘두르려 합니다.'],['R',2,'약이 올라 또 <b>오른쪽</b>으로 휘두르려 합니다.'],['B',3,'두 손으로 <b>양옆을 다 쓸어 버리려</b> 합니다. 비킬 곳이 없습니다!'],['L',2,'이번에는 <b>왼쪽</b>입니다.'],['R',3,'온 힘을 다해 <b>오른쪽</b>으로 휘두르려 합니다.']];
+function start(){t=0;hp=3;turn=0;end=0;it={솥:1,거울:1,머릿기름:1};next('')}
+function draw(){$('foe').style.transform=`rotate(${end==1?86:t*7}deg)`;$('dot').setAttribute('cx',255+Math.max(-5,Math.min(5,t))*17);$('hp').textContent='♥'.repeat(hp)}
+function next(m){draw();if(Math.abs(t)>=5){end=1;draw();return fin(m+'<b>쿵!</b> 도깨비가 제풀에 넘어져 언덕 아래로 굴러갑니다. 구경하던 촌장이 “쇠벼락이 내렸네” 하고 웁니다.')}if(hp<=0){end=2;return fin(m+'마루가 먼저 나자빠졌습니다. 투구가 벗겨지려고 합니다!')}
+cur=P[turn++%P.length];$('say').innerHTML=m+cur[2];const b=[['왼쪽으로 비키기',()=>go('L'),'k'],['오른쪽으로 비키기',()=>go('R'),'k'],['솥 던지기 (무게 3)',()=>use('솥'),'',it.솥],['거울 던지기 (무게 1)',()=>use('거울'),'',it.거울],['머릿기름 쏟기 (기운 만큼 더 미끄러짐)',()=>use('머릿기름'),'w',it.머릿기름]];$('bt').innerHTML='';for(const[x,f,c,o]of b){const e=document.createElement('button');e.textContent=x;e.className=c;e.disabled=o===0;e.onclick=f;$('bt').append(e)}}
+function go(d){const[s,w]=cur;if(s=='B'||s==d){hp--;next('퍽! 정통으로 맞았습니다. ')}else{t+=s=='R'?w:-w;next('헛쳤습니다! 도끼 무게에 몸이 딸려 갑니다. ')}}
+function use(k){it[k]=0;const s=cur[0]=='B'?(t<0?-1:1):cur[0]=='R'?1:-1;if(k=='머릿기름'){t+=(t<0?-1:1)*Math.max(1,Math.abs(t));next('미끌! 기울던 쪽으로 더 기웁니다. ')}else{t+=s*(k=='솥'?3:1);next(k=='솥'?'깡! 솥이 이마에 맞았습니다. ':'와장창! 도깨비가 제 얼굴을 보고 멈칫합니다. ')}}
+function fin(m){$('say').innerHTML=m;$('bt').innerHTML='<button class="k w">다시 해 보기</button>';$('bt').firstChild.onclick=start}
+start();
+const A=[['“수련 중이다.”','공책: ‘용사님은 싫어하는 것을 일부러 드시며 수련하신다.’<br><b>사흘 뒤</b> 감동한 마을 사람들이 용사님께 버섯을 한 가마니 바칩니다. 이제 먹어야 합니다.'],['“이건 고기다.”','공책: ‘용사님은 버섯을 고기라고 부르신다.’<br><b>사흘 뒤</b> 다온이 고기를 사 오겠다고 나가서 버섯을 사 옵니다. 돈이 줄어듭니다.'],['“조용히 먹어라.”','공책: ‘대답을 피하심. 수상함.’<br><b>의심이 한 칸 올랐습니다.</b> 대신 거짓말은 하나도 늘지 않았습니다.']];
+for(const[x,y]of A){const e=document.createElement('button');e.className='w';e.textContent=x;e.onclick=()=>{$('note').innerHTML=y};$('lie').append(e)}
+</script></body></html>
