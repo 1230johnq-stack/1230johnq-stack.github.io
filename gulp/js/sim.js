@@ -26,7 +26,7 @@ export class Sim {
     const e = { id: ++this.id, k, M, x, z, y: 0, hp, max: hp, r: M.r * (mini ? .68 : 1), s: mini ? .65 : 1, mini, dir: 0, kx: 0, kz: 0, fl: 0, w: rnd(9), cd: rnd(1, 3), slow: 0, spin: 0, dash: 0, life: k === 'tax' ? 14 : 0, v: M.v * rnd(.92, 1.1) * (1 + Math.min(1.1, (n - 1) * .034)), born: .35 }; this.mob.push(e); if (k === 'boss') this.ev('boss', e); else if (k === 'tax') this.ev('tax', e); else if (Math.random() < .05) this.say('mob', e); return e;
   }
   startFeed() {
-    this.mode = 'feed'; this.t = 0; this.feedT = 10; this.combo = 0; this.full = 0; const K = Object.keys(JUNK).filter(k => JUNK[k].st <= this.stage + 1), W = K.reduce((a, k) => a + JUNK[k].w, 0), n = Math.round(this.cap * 1.35 + 5); const put = k => this.junk.push({ k, x: rnd(-X + .7, X - .7), z: rnd(-Z + .7, Z - .7), y: 6 + rnd(6), vy: 0, a: rnd(TAU), t: 0 });
+    this.mode = 'feed'; this.t = 0; this.feedT = 15; this.combo = 0; this.full = 0; const K = Object.keys(JUNK).filter(k => JUNK[k].st <= this.stage + 1), W = K.reduce((a, k) => a + JUNK[k].w, 0), n = Math.round(this.cap * 1.35 + 5); const put = k => this.junk.push({ k, x: rnd(-X + .7, X - .7), z: rnd(-Z + .7, Z - .7), y: 6 + rnd(6), vy: 0, a: rnd(TAU), t: 0 });
     for (let i = this.junk.length; i < n; i++) { let r = rnd(W); const k = K.find(k => (r -= JUNK[k].w) < 0) || 'log'; put(k); } for (let i = 0; i < 3 + Math.min(7, this.stage * .6); i++) put('bad'); for (let i = 0; i < 2; i++) put('bun'); const b = 10 * this.stage; this.pay(b); this.ev('clear', { n: this.stage, b }); this.say('feed');
   }
   pay(n) { this.wage += n * this.wm; }
