@@ -31,6 +31,5 @@ export const Story = {
   play(list, done) { V.reset(); V.stage(); V.hideAct(); cur = { list, i: -1, done }; $('#cine').hidden = false; this.next(); },
   next() { if (!cur) return; cur.i++; const s = cur.list[cur.i]; if (!s) return this.stop(); V.hideAct(); V.hero.visible = false; V.parts = []; V.dead = []; V.rings = []; cur.t = 0; cur.st = {}; if (s.sky) V.sky(s.sky); if (s.mus) Snd.play(s.mus); const c = $('#cap'); c.className = ''; void c.offsetWidth; c.textContent = s.cap; c.className = 'on'; $('#cbig').textContent = s.big || ''; $('#cbig').className = ''; void $('#cbig').offsetWidth; $('#cbig').className = s.big ? 'on' : ''; },
   stop() { if (!cur) return; const d = cur.done; cur = null; $('#cine').hidden = true; V.cineEnd(); d(); },
-  tap() { if (cur && cur.t > .35) this.next(); },
   frame(dt) { const s = cur.list[cur.i]; cur.t += dt; if (cur.t >= s.t) { this.next(); if (!cur) return; return this.frame(0); } const A = V.act; s.up(A, cur.t / s.t, cur.t, cur.st); V.cine(s, cur.t / s.t, dt); }
 };
