@@ -25,13 +25,13 @@ async function fight(o) {
   for (const l of o.intro || []) await say(...l);
   while (live().length && F.hp > 0) {
     const f = front(), pat = f.pat, mv = F.turn < pat.length && F.foes.length === 1 ? pat[F.turn] : (f.n = (f.n ?? -1) + 1, f.n < pat.length ? pat[f.n] : pat[Math.floor(Math.random() * pat.length)]); F.turn++;
-    if (f.skip) { f.skip--; f.a.p = { e: 'dizzy' }; await say(null, f.why || '도깨비가 정신을 못 차린다.'); f.a.p = {}; F.turn--; if (f.n != null) f.n--; continue; }
+    if (f.skip) { f.skip--; f.a.p = { e: 'dizzy' }; await say(null, f.why || '마족이 정신을 못 차린다.'); f.a.p = {}; F.turn--; if (f.n != null) f.n--; continue; }
     F.cur = mv; F.hint = MOVE[mv].sg * (MOVE[mv].w + (f.heavy || 0) + (((f.diz || 0) + 1) >> 1)); f.a.p = { st: mv, k: 0 }; if (f.feint && F.turn % 3 === 0) { const w = mv === 'up' ? 'side' : 'up'; f.a.p.st = w; await wait(500); f.a.p.st = mv; pop('속임수?', f.a.x, GY - 160, 22); }
     const tip = o.tips?.[F.turn - 1]; if (tip) for (const l of tip) await say(...l);
     let act1; for (; ;) { act1 = await menu(mv, f); if (act1.d) break; const it = act1.it; if (act1.dump) { if (o.corpse) { await say('maru', '용사님, 딱 한 번만 도와주세요!', { m: 'yell' }); act.p.corpseSwing = 1; Snd.sfx('swing'); await anim(420, k => act.p.sw = k * TAU); act.p.sw = 0; act.p.corpseSwing = 0; quake(10); Snd.sfx('hit'); pop('퍼억!', f.a.x, GY - 140, 46, PAL.red); F.brave = 0; f.tilt -= 6; const n = live()[1]; if (n) n.tilt -= 3; await wait(300); await settle(); break; } await dump(); break; }
       if (it.t === 'bun') { it.used = 1; F.hp = Math.min(F.max, F.hp + 2); Snd.sfx('gulp'); pop('냠', X, GY - 120, 30); await wait(300); continue; } if (it.t === 'armor') { it.used = 1; F.guard = 1; Snd.sfx('clang'); pop('척', X, GY - 120, 30); await wait(300); continue; }
       await throwIt(it); if (it.t === 'oil') { f.slick = 1; Snd.sfx('slip'); pop('미끌', f.a.x, GY - 30, 28); F.hint = null; continue; }
-      if (it.t === 'mirror') { f.skip = 1; f.why = '도깨비가 거울 속 제 얼굴을 보고 깜짝 놀란다. “누, 누구냐!”'; } if (it.t === 'shiny') { for (const e of live()) { e.skip = 1; e.why = '번쩍번쩍한 갑옷에 눈이 부셔 아무것도 못 한다.'; } }
+      if (it.t === 'mirror') { f.skip = 1; f.why = '마족이 거울 속 제 얼굴을 보고 깜짝 놀란다. “누, 누구냐!”'; } if (it.t === 'shiny') { for (const e of live()) { e.skip = 1; e.why = '번쩍번쩍한 갑옷에 눈이 부셔 아무것도 못 한다.'; } }
       Snd.sfx('hit'); quake(5); pop(it.t === 'pot' ? '깡!' : '퍽!', f.a.x, GY - 130, 36); const v = ITEM[it.t].kg + (it.oil ? 1 : 0); if (it.t === 'wheel') for (const e of live().slice(1)) e.tilt -= 2; await lean(f, -v); await settle(); break; }
     if (act1.d) { await swing(f, mv, act1.d); await settle(); } F.hint = null;
   }
