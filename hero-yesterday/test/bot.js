@@ -1,0 +1,10 @@
+// 1장을 처음부터 끝까지 자동으로 해 본다 (대사와 움직임은 건너뜀). node test/bot.js [잘하는 정도 0~1]
+const { chromium } = require('playwright'), skill = +(process.argv[2] ?? .85);
+(async () => {
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 844 } }), er = []; p.on('pageerror', e => er.push(e.stack)); p.on('console', m => { if (/error|warn/.test(m.type())) er.push(m.text()); });
+  await p.addInitScript(s => { window.FAST = 1; window.LOG = []; window.FT = []; window.ROAM = 1; window.PERF = () => Math.random() < .35; window.BOT = (q, o) => Math.floor(Math.random() * o.length); window.RETRY = 0;
+    window.BOTF = (mv, F, f) => { if (F.brave >= 3 && (F.o.corpse || F.items.some(i => !i.used))) return { dump: 1 }; const M = { up: 'back', side: 'duck', bull: 'hop' }, bad = Math.sign(f.tilt) === -(mv === 'side' ? -1 : 1), it = F.items.find(i => !i.used && i.t !== 'bun' && i.t !== 'armor'); if (F.hp < 3) { const h = F.items.find(i => !i.used && (i.t === 'bun' || i.t === 'armor')); if (h) return { it: h }; } if (bad && it && Math.random() < .6) return { it }; return { d: Math.random() < s ? M[mv] : ['back', 'duck', 'hop'][Math.floor(Math.random() * 3)] }; }; }, skill);
+  await p.goto('file://' + require('path').resolve(__dirname, '../index.html')); await p.waitForFunction(() => document.querySelector('.ttl')); await p.evaluate(() => { window.DONE = () => window.OVER = 1; }); await p.click('.ttl .op');
+  try { await p.waitForFunction(() => window.OVER, null, { timeout: 45000 }); } catch { er.push('끝나지 않음: ' + await p.evaluate(() => JSON.stringify([G.step, St.id, LOG.slice(-3), document.getElementById('p').innerText]))); }
+  const r = await p.evaluate(() => ({ step: G.step, notes: G.notes.length, coin: G.coin, sus: G.sus, turns: FT, says: LOG.length, chars: LOG.join('').length, lost: LOG.filter(l => /나자빠졌다|들키면 끝장이다!$/.test(l)).length })); console.log(JSON.stringify(r)); console.log(er.length ? er.slice(0, 5).join('\n') : '오류 없음'); await b.close(); process.exit(er.length ? 1 : 0);
+})();
