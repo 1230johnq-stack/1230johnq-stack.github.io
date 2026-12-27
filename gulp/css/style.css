@@ -24,3 +24,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}#fx{pointe
 #cine:not(.auto) small,#cine.auto button{display:none}
 @media (max-width:350px){#cards strong{font-size:13px}#cards small{font-size:13px}#inf span{padding:4px 7px;font-size:14px}#inf{gap:4px}}
 @media (max-height:480px){#title{justify-content:center}#title h1{margin:0;font-size:60px}#title h1 small{display:inline}#cards{bottom:calc(14px + var(--b));left:300px;right:104px}.lvup #tip{bottom:138px}#boss,#feed{top:calc(12px + var(--t));width:40vw}#lv{width:26%}.pan{padding:10px 14px 14px}#ban{top:16%}#ban b{font-size:40px}#cine:before{height:0}#cine:after{height:74px}#cap{bottom:4px;height:66px;font-size:17px}#cine small{display:none}#cbig{top:14px;font-size:44px}}
+
+#day{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#1c1226;pointer-events:none;opacity:0;visibility:hidden}#day.on{animation:day 2.1s both}#day b{font:400 clamp(44px,14vw,76px)/1 Han;color:#ffd83a}#day span{font-size:22px;color:#fff}
+@keyframes day{0%{opacity:0;visibility:visible}16%,74%{opacity:1}100%{opacity:0;visibility:hidden}}
