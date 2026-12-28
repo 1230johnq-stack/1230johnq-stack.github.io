@@ -16,6 +16,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci && npm run sync
+      - name: Use Google's test ads here
+        run: |
+          printf '{"appId":"ca-app-pub-3940256099942544~1458002511","banner":"ca-app-pub-3940256099942544/2435281174","size":"ADAPTIVE_BANNER"}' > ads.json
+          npm run sync
       - name: Build for simulator
         run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
       - name: Launch and take a screenshot
