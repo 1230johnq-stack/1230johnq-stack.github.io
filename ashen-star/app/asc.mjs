@@ -69,6 +69,7 @@ await step('빌드 연결', async () => {
 });
 await step('심사 메모', async () => {
   const v = (await api(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`))[0], t = 'appStoreReviewDetails', at = { notes: part('심사 메모'), demoAccountRequired: false }, d = await api(`/v1/appStoreVersions/${v.id}/appStoreReviewDetail`).catch(() => null);
+  if (d && !d.attributes.contactPhone) return (d.attributes.notes ? '메모는 있음' : '메모 없음') + ', 심사 연락처를 직접 넣은 뒤에야 고칠 수 있음';
   if (d) await patch(t, d.id, at); else await api('/v1/' + t, 'POST', { type: t, attributes: at, relationships: { appStoreVersion: rel('appStoreVersions', v.id) } }); const c = d?.attributes || {}; return c.contactPhone && c.contactEmail ? '완료, 연락처 있음' : '완료, 연락처는 아직 없음';
 });
 await step('TestFlight', async () => {
