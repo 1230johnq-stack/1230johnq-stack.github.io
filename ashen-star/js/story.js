@@ -8,7 +8,7 @@ async function convo(l) { for (const [w, s, ...r] of l) w === 'em' ? await emote
 async function lampOn(o) { Snd.play(''); Snd.fx('lamp'); if (!FAST) { fadeC = '#fff6d8'; await fade(.95, 900); } M.rm(o); M.lamp(o.x, o.y); await fade(0, 900); fadeC = '#0a0612'; if (!FAST) spark(o.x * T + 8 - cam.x, o.y * T - 20 - cam.y, 60, ['#ffe98a', '#fff', '#ffc23c'], { v: 80, l: 1.4 }); }
 function goalText() {
   if (!F('start')) return '목표: 마을 광장에서 촌장을 만나자.'; if (!F('sera')) return '목표: 누가 내 글씨로 일지를 썼을까? 남쪽 숲에서 도둑의 흔적을 찾자.'; if (!F('bardo')) return '목표: 숲 동쪽의 낡은 망루에서 별씨앗을 되찾자.'; if (!F('ch1')) return '목표: 솔미르의 별등에 별씨앗을 돌려놓자.';
-  if (!F('dorn')) return '목표: 숲 남쪽 길로 항구 마을 벨포트에 가자. 대장간을 찾자.'; if (!F('golem')) return F('gate') ? '목표: 폐광 깊은 곳을 조사하자.' : '목표: 벨포트 서쪽, 붉은 협곡 너머 폐광으로 가자.'; if (!F('ch2')) return '목표: 벨포트 광장의 별등을 밝히자.';
+  if (!F('dorn') && F('bpIn')) return '목표: 이 검을 만든 사람을 만나러 벨포트의 대장간에 가자.'; if (!F('dorn')) return '목표: 숲 남쪽 길로 항구 마을 벨포트에 가자. 대장간을 찾자.'; if (!F('golem')) return F('gate') ? '목표: 폐광 깊은 곳을 조사하자.' : '목표: 벨포트 서쪽, 붉은 협곡 너머 폐광으로 가자.'; if (!F('ch2')) return '목표: 벨포트 광장의 별등을 밝히자.';
   if (!F('yura')) return '목표: 벨포트 동쪽 설원을 지나 하일렌의 유라에게 줄어드는 숫자에 대해 묻자.'; if (!F('raid')) return '목표: 하일렌의 별등을 지키자.'; if (!F('hark')) return '목표: 남은 밤은 둘. 설원 북쪽, 재의 신전으로 가자.'; if (!F('end')) return '목표: 신전 꼭대기에서 모든 것을 끝내자.'; return '이야기를 모두 마쳤다. 세상을 자유롭게 둘러보자.';
 }
 const room = (w, h, theme = 'wood') => [w, h, 'W', theme];
@@ -68,7 +68,7 @@ const MAPS = {
       m.npc('woman', 10, 10, talk('광부들이 폐광에서 돌아오지 않아요. 도른 씨네 견습 토리도 거기 있다던데…'), { wander: 1 }); m.npc('boy', 21, 18, async () => convo(F('pio') ? [['boy', '우아, 피오 형이다! 형, 이번엔 뭐 훔쳤어?'], ['pio', '훔치긴! 나 이제 정의의 편이거든?']] : [['boy', '노란 머리 형이 아까 엄청 빨리 뛰어갔어! 주머니를 쨍그랑거리면서.']]), { wander: 1 }); m.npc('man2', 13, 18, talk('불에 약한 놈에겐 불을, 어둠의 무리에겐 빛을. 전투 화면 아래에 약점이 보인다네.'), { wander: 1 });
       m.trig(17, 5, 2, 1, () => !F('purse'), stolenPurse);
       m.border(['tree', 'tree2'], 2); m.scatter(['bush', 'tree2', 'tree'], .045, 2, 2, 30, 17);
-    }, async enter() { } },
+    }, async enter() { if (F('bpIn') || !F('ch1')) return; G.F.bpIn = 1; if (F('dorn')) return; busy = true; await convo([['sera', '바다다! 리안, 저기 봐요. 배가 있어요!'], ['malang', '음. 짠 냄새. 고향의 냄새가… 에취!'], ['rian', '…별등은 정말 꺼져 있네. 다들 고개를 숙이고 다녀.']]); busy = false; } },
   binn: { n: '벨포트 여관', size: room(11, 8), music: 'town', build(m) { inner(m); for (let x = 1; x < 4; x++) m.obj('counter', x, 4); m.obj('bed', 7, 4); m.obj('bed', 9, 4); m.obj('pot', 5, 2); m.obj('table', 8, 6); m.npc('woman', 2, 3, () => inn('woman', 20), { fix: 1 }); } },
   bsmith: { n: '도른의 대장간', size: room(10, 8, 'tower'), music: 'town', build(m) { inner(m); m.obj('stove', 6, 2); m.obj('anvil', 7, 5); m.obj('counter', 1, 4); m.obj('counter', 2, 4); m.obj('counter', 3, 4); m.obj('barrel', 8, 6); m.obj('crate', 1, 6);
       m.npc('boy', 6, 5, async () => { const t = x => say('boy', x, { n: '토리' }); if (F('end')) { await t('아저씨가 만든 등잔 백 개가 전부 나갔어요! 또 백 개나 주문이 들어왔는데, 언제 만드실 거예요?'); return say('dorn', '돌아와서 만들면 된다! 불 꺼뜨리지 말고 잘 지키고 있어라, 토리.'); } await t('도른 아저씨! 가게는 제가 잘 지키고 있어요!'); await say('dorn', '폐광에서 울던 녀석이 다 컸구먼.'); await t('저, 저 안 울었다니까요!'); }, { n: '토리', fix: 1, dir: 2, if: () => F('golem') }); m.npc('smith', 2, 3, () => shop('smith', F('ch2') ? ['sw3', 'st3', 'hm2', 'bw2', 'ar3', 'lt3', 'rb3', 'belt', 'lens'] : ['sw3', 'st3', 'hm2', 'ar3', 'lt3', 'rb3', 'belt', 'lens']), { fix: 1 }); } },
@@ -167,6 +167,8 @@ async function ch1End(L) {
   await logPage('불을 켰다.', 5, 7); await convo([['rian', '……7이었는데. 방금까지 분명히 7이었어.'], ['sera', '다섯…'], ['elder', '리, 리안! 벨포트의 별도 꺼졌다고 하네. 어서 가 봐야 하지 않겠나? 자, 노잣돈일세! 어서!'], ['malang', '저 노인은 거짓말을 못하는구나.']]); await getGold(150);
   if (!FAST) { await fade(1, 700); await narr('그날 밤. 모두가 잠든 뒤, 세라가 종이로 새를 접었다.'); await logPage('스승님. 말씀하신 별지기를 찾았습니다. 숫자는 오늘 7에서 5로 줄었어요. 이 숫자가 무엇인지, 언제 알려 주실 건가요?', null, null, '세라의 편지'); await convo([['malang', '무엇을 하느냐.'], ['sera', '꺅! 이, 일기예요!'], ['malang', '일기에 날개가 달려 있구나.'], ['sera', '…리안한테는 비밀로 해 줄래요? 빵 줄게요.'], ['malang', '짐은 뇌물 따위에 넘어가지 않는다.'], ['malang', '…두 개.']]); fadeA = 0; }
   await chapterCard('CHAPTER 1 CLEAR', '이불 덮어 주는 도둑'); save('a');
+  if (FAST) return; await convo([['rian', '벨포트… 이 검을 만든 사람이 있는 마을이야. 스승님을 알지도 몰라.'], ['malang', '바다가 있는 곳 아니냐. 짐의 고향이다. 아마도.']]);
+  if (await ask('sera', '숲 남쪽 길로 가면 돼요. 바로 떠날까요?', ['떠나자', '마을을 더 둘러보자']) === 0) await goMap('belport', 17, 1, 0);
 }
 async function chapterCard(a, b) { if (FAST) return; await fade(1, 500); const t0 = now; const f = fadeA; fadeA = 0; await panel(() => { drawSky(2); txt(a, W / 2, H * .6, '#cfe0ff', { al: 'center' }); txt(b, W / 2, H * .6 + 18, '#ffe08a', { al: 'center', f: FT }); }); fadeA = f; await fade(0, 500); }
 async function stolenPurse() {

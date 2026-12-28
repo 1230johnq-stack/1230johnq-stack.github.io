@@ -71,7 +71,15 @@ jobs:
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>signingStyle</key><string>automatic</string><key>teamID</key><string>$TEAM</string><key>manageAppVersionAndBuildNumber</key><false/></dict></plist>
           PLIST
-          xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist build/export.plist -exportPath build/out -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"
+          # 광고 부품에는 구글의 서명이 남아 있다. 임시 서명으로 바꿔 두어야 내보낼 때 우리 서명으로 다시 찍힌다
+          APP=build/App.xcarchive/Products/Applications/App.app
+          for f in "$APP"/Frameworks/*.framework; do codesign -f -s - "$f"; done; codesign -f -s - "$APP"
+          out() { xcodebuild -exportArchive -archivePath build/App.xcarchive -exportOptionsPlist "$1" -exportPath "$2" -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER"; }
+          # 먼저 파일로 내보내 서명을 확인하고(이름은 찍지 않는다), 맞을 때만 올린다
+          sed 's/<string>upload</<string>export</' build/export.plist > build/check.plist; out build/check.plist build/ipa > build/check.log 2>&1 || { grep -E 'error' build/check.log; exit 1; }
+          unzip -q build/ipa/*.ipa -d build/ipa/x
+          for f in build/ipa/x/Payload/App.app build/ipa/x/Payload/App.app/Frameworks/*.framework; do codesign -dvv "$f" 2>&1 | grep -qE 'Authority=(Apple|iPhone) Distribution' && echo "서명 맞음 $(basename "$f")" || { echo "::error::서명 다름 $(basename "$f")"; exit 1; }; done
+          out build/export.plist build/out
       - name: No key yet
         if: env.HAS_KEY != 'true'
         run: echo "::notice::App Store Connect 비밀값이 없어 올리지는 않았습니다. 빌드는 됩니다."
