@@ -10,7 +10,7 @@ const b = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 const token = () => { const t = Math.floor(Date.now() / 1000), h = b({ alg: 'ES256', kid: kid.trim(), typ: 'JWT' }) + '.' + b({ iss: iss.trim(), iat: t, exp: t + 900, aud: 'appstoreconnect-v1' }); return h + '.' + sign('sha256', Buffer.from(h), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url'); };
 async function api(path, method = 'GET', data, included) {
   const r = await fetch('https://api.appstoreconnect.apple.com' + path, { method, headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: data !== undefined ? JSON.stringify({ data, included }) : undefined }), j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(`${method} ${path.split('?')[0]} ${r.status} ` + (j.errors || []).map(e => `${e.code}: ${e.detail || e.title}`).join(' / ')); return j.data;
+  if (!r.ok) throw new Error(`${method} ${path.split('?')[0]} ${r.status} ` + (j.errors || []).flatMap(e => [e, ...Object.values(e.meta?.associatedErrors || {}).flat()]).map(e => `${e.code}: ${e.detail || e.title}`).join(' / ')); return j.data;
 }
 process.on('uncaughtException', e => stop(e.message));
 let bid = (await api(`/v1/bundleIds?filter[identifier]=${ID}&limit=200`)).find(x => x.attributes.identifier === ID);
@@ -21,17 +21,37 @@ const app = (await api(`/v1/apps?filter[bundleId]=${ID}`)).find(x => x.attribute
 say('notice', app ? '앱 등록되어 있음' : '앱 등록 필요: App Store Connect 에서 직접 만들어야 함');
 if (!app || process.argv[2] === 'team') process.exit(0);
 
+const rel = (type, id) => ({ data: { type, id } }), patch = (type, id, attributes, relationships) => api(`/v1/${type}/${id}`, 'PATCH', { type, id, ...(attributes && { attributes }), ...(relationships && { relationships }) });
+// ── 심사 제출 ── 점검이 하나라도 어긋나면 내지 않는다
+if (process.argv[2] === 'submit') {
+  const v = (await api(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`))[0], at = v.attributes, b = await api(`/v1/appStoreVersions/${v.id}/build`).catch(() => null), d = (await api(`/v1/appStoreVersions/${v.id}/appStoreReviewDetail`).catch(() => null))?.attributes || {}, now = readFileSync(new URL('build-number.txt', import.meta.url), 'utf8').trim();
+  const av = await api(`/v1/apps/${app.id}/appAvailabilityV2`), T = (await api(`/v2/appAvailabilities/${av.id}/territoryAvailabilities?limit=200&include=territory`)).filter(x => x.attributes.available), where = x => x.relationships?.territory?.data?.id || JSON.parse(Buffer.from(x.id, 'base64')).t;
+  const price = await api(`/v1/apps/${app.id}/appPriceSchedule`).catch(() => null);
+  let ng = 0; const see = (n, ok, s) => { if (!ok) ng++; say(ok ? 'notice' : 'error', `${ok ? '맞음' : '막힘'} ${n}: ${s}`); };
+  see('버전', at.versionString === '1.0.0' && ['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'READY_FOR_REVIEW'].includes(at.appVersionState), `${at.versionString} ${at.appVersionState}, 출시 방식 ${at.releaseType}`);
+  see('빌드', b?.attributes.version === now && b.attributes.processingState === 'VALID', b ? `${b.attributes.version} ${b.attributes.processingState}, 암호화 신고 ${b.attributes.usesNonExemptEncryption}` : '없음');
+  see('심사 연락처', d.contactFirstName && d.contactLastName && d.contactPhone && d.contactEmail && d.notes, d.contactPhone ? '있음' : '없음');
+  see('출시 국가', T.length === 1 && where(T[0]) === 'KOR', T.map(where).join(', ') + ' ' + T.map(x => (x.attributes.contentStatuses || []).join('+')).slice(0, 3).join(' '));
+  see('가격', !!price, price ? '정해져 있음' : '없음');
+  if (ng) stop('막힌 항목이 있어 제출하지 않음');
+  const L = await api(`/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=50`), busyS = L.find(x => /WAITING_FOR_REVIEW|IN_REVIEW|UNRESOLVED_ISSUES|CANCELING|COMPLETING/.test(x.attributes.state)); if (busyS) stop('이미 진행 중인 제출이 있음: ' + busyS.attributes.state);
+  const sub = L.find(x => x.attributes.state === 'READY_FOR_REVIEW') || await api('/v1/reviewSubmissions', 'POST', { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: rel('apps', app.id) } });
+  const items = await api(`/v1/reviewSubmissions/${sub.id}/items?limit=50`);
+  if (!items.length) await api('/v1/reviewSubmissionItems', 'POST', { type: 'reviewSubmissionItems', relationships: { reviewSubmission: rel('reviewSubmissions', sub.id), appStoreVersion: rel('appStoreVersions', v.id) } }); else if (items.length > 1) stop('제출 묶음에 다른 항목이 섞여 있음');
+  say('notice', '심사 항목 점검 통과'); await patch('reviewSubmissions', sub.id, { submitted: true });
+  say('notice', '제출함: ' + (await api(`/v1/reviewSubmissions/${sub.id}`)).attributes.state + ', 버전 ' + (await api(`/v1/appStoreVersions/${v.id}`)).attributes.appVersionState); process.exit(0);
+}
+
 // ── 등록 내용 ── store/listing.md 의 굵은 제목 아래 글을 그대로 쓴다
 const md = readFileSync(new URL('../store/listing.md', import.meta.url), 'utf8'), part = h => md.split(`**${h}**`)[1].split(/\n\*\*/)[0].trim(), HOME = 'https://1230johnq-stack.github.io/ashen-star/';
 let bad = 0; const step = async (n, f) => { try { const r = await f(); say('notice', n + ': ' + (r || '완료')); } catch (e) { bad++; say('error', n + ': ' + e.message); } };
-const rel = (type, id) => ({ data: { type, id } }), patch = (type, id, attributes, relationships) => api(`/v1/${type}/${id}`, 'PATCH', { type, id, ...(attributes && { attributes }), ...(relationships && { relationships }) });
 await step('이름과 분류', async () => {
   const info = (await api(`/v1/apps/${app.id}/appInfos`)).find(x => !/READY_FOR_(SALE|DISTRIBUTION)|REPLACED/.test(x.attributes.state || x.attributes.appStoreState)), l = (await api(`/v1/appInfos/${info.id}/appInfoLocalizations`)).find(x => x.attributes.locale === 'ko');
   await patch('appInfoLocalizations', l.id, { subtitle: '추억의 도트 턴제 RPG', privacyPolicyUrl: HOME + 'privacy/' }); await patch('appInfos', info.id, null, { primaryCategory: rel('appCategories', 'GAMES'), primarySubcategoryOne: rel('appCategories', 'GAMES_ROLE_PLAYING'), primarySubcategoryTwo: rel('appCategories', 'GAMES_ADVENTURE') });
   const a = await api(`/v1/appInfos/${info.id}/ageRatingDeclaration`); console.log('연령 등급 항목', JSON.stringify(a.attributes)); return '「' + l.attributes.name + '」';
 });
 let loc; await step('소개 글과 키워드', async () => {
-  const v = (await api(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`))[0]; console.log('버전', JSON.stringify(v.attributes)); await patch('appStoreVersions', v.id, { versionString: '1.0.0' });
+  const v = (await api(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`))[0]; console.log('버전', v.attributes.versionString, v.attributes.appVersionState, v.attributes.releaseType); await patch('appStoreVersions', v.id, { versionString: '1.0.0' });
   loc = (await api(`/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`)).find(x => x.attributes.locale === 'ko'); await patch('appStoreVersionLocalizations', loc.id, { description: part('설명'), keywords: part('키워드'), promotionalText: part('프로모션 텍스트'), supportUrl: HOME + 'support/', marketingUrl: HOME + 'support/' });
 });
 for (const [kind, type] of [['iphone', 'APP_IPHONE_67'], ['ipad', 'APP_IPAD_PRO_3GEN_129']]) await step('스크린샷 ' + kind, async () => {
