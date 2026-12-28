@@ -1,5 +1,5 @@
 'use strict';
-const GAME = { title: '잿빛별 이야기', ver: '1.0.0', product: 'com.wongiok.ashenstar.full' };
+const GAME = { title: '잿빛별 이야기', ver: '1.0.0' };
 
 // kind: phys 물리 / mag 마법 / heal / buff · area: one 한 명, aoe 폭발, around 주위, all 전체 · fx: 연출
 const SK = {

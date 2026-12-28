@@ -17,14 +17,16 @@
 
 등록 내용과 스크린샷은 `store/`에 있다.
 
-1. App Store Connect에서 유료 앱 계약, 세금, 은행 정보를 마친다.
-2. Apple Developer에서 번들 ID `com.wongiok.ashenstar`를 등록하고, App Store Connect에서 앱과 비소모성 앱 내 구입 `com.wongiok.ashenstar.full`을 만든다.
+무료 앱에 하단 배너 광고 하나. 앱 내 구입이 없어서 유료 앱 계약과 세금 양식이 필요 없다.
+
+1. 애드몹에서 iOS 앱과 배너 광고 단위를 만들고, 두 번호를 `app/ads.json`에 넣는다. 지금 값이 구글 시험용 번호(`3940256099942544`)면 시험 광고가 나오고, 그 빌드는 심사용으로 붙이지 않는다. 배너 크기도 여기 `size`에서 바꾼다(`ADAPTIVE_BANNER`, `BANNER`, `LARGE_BANNER`).
+2. Apple Developer에서 번들 ID `com.wongiok.ashenstar`를 등록하고, App Store Connect에서 앱을 만든다.
 3. App Store Connect의 사용자 및 액세스 → 통합에서 관리자 권한 API 키를 만들고, 이 저장소의 Settings → Secrets and variables → Actions에 `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`(파일 내용 전체)을 넣는다.
 4. `app/build-number.txt`의 숫자를 올려 푸시하면 GitHub의 맥이 빌드하고 서명해서 App Store Connect에 올린다. 비밀값이 없으면 빌드만 한다.
-5. TestFlight에서 구매와 「이전 구매 내역 불러오기」를 시험하고, 앱 내 구입을 앱 버전에 붙여 심사를 낸다.
+5. TestFlight에서 추적 동의 창과 배너를 확인하고 심사를 낸다.
 
 맥이 있으면 `cd app && npm ci && npm run open`으로 Xcode에서 직접 올려도 된다.
 
-웹에서는 결제 없이 2장부터 열린다(시험용). 공개 웹판을 둘 때는 `js/state.js` 의 `Native.buy` 를 앱 안내로 바꾼다.
+웹에는 광고가 없다.
 
 글꼴: Galmuri (SIL Open Font License, `assets/OFL-Galmuri.txt`).

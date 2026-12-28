@@ -24,9 +24,17 @@ jobs:
           xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID"
           xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/App.app
           xcrun simctl launch "$ID" com.wongiok.ashenstar
-          sleep 15 && xcrun simctl io "$ID" screenshot shot.png
+          sleep 20 && xcrun simctl io "$ID" screenshot shot.png
+          # 추적 동의 창을 건너뛰고 배너가 뜨는지 본다
+          APP=build/Build/Products/Debug-iphonesimulator/App.app
+          sed -i '' 's/window.ADS={/window.ADS={"ask":false,/' "$APP/public/index.html"
+          xcrun simctl uninstall "$ID" com.wongiok.ashenstar && xcrun simctl install "$ID" "$APP" && xcrun simctl launch "$ID" com.wongiok.ashenstar
+          sleep 40 && xcrun simctl io "$ID" screenshot shot-ad.png
+      - name: What the ad SDK declares it collects
+        run: |
+          for f in $(find build/Build/Products -name PrivacyInfo.xcprivacy); do echo "== $f"; plutil -convert json -o - "$f"; echo; done
       - uses: actions/upload-artifact@v4
-        with: { name: simulator-screenshot, path: ashen-star/app/shot.png }
+        with: { name: simulator-screenshot, path: ashen-star/app/shot*.png }
   release:
     runs-on: macos-26
     timeout-minutes: 45
@@ -46,7 +54,7 @@ jobs:
         run: |
           APP=build/App.xcarchive/Products/Applications/App.app
           test -f "$APP/public/js/pal.js"
-          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' -c 'Print CFBundleShortVersionString' -c 'Print CFBundleVersion' "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' -c 'Print CFBundleShortVersionString' -c 'Print CFBundleVersion' -c 'Print GADApplicationIdentifier' -c 'Print NSUserTrackingUsageDescription' "$APP/Info.plist"
           du -sh "$APP"
       - name: Team ID
         if: env.HAS_KEY == 'true'

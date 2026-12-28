@@ -9,7 +9,7 @@ let key; try { key = createPrivateKey(p8.trim() + '\n'); } catch { stop('ASC_KEY
 const b = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 const token = () => { const t = Math.floor(Date.now() / 1000), h = b({ alg: 'ES256', kid: kid.trim(), typ: 'JWT' }) + '.' + b({ iss: iss.trim(), iat: t, exp: t + 900, aud: 'appstoreconnect-v1' }); return h + '.' + sign('sha256', Buffer.from(h), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url'); };
 async function api(path, method = 'GET', data, included) {
-  const r = await fetch('https://api.appstoreconnect.apple.com' + path, { method, headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: data && JSON.stringify({ data, included }) }), j = await r.json().catch(() => ({}));
+  const r = await fetch('https://api.appstoreconnect.apple.com' + path, { method, headers: { Authorization: 'Bearer ' + token(), 'Content-Type': 'application/json' }, body: data !== undefined ? JSON.stringify({ data, included }) : undefined }), j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`${method} ${path.split('?')[0]} ${r.status} ` + (j.errors || []).map(e => `${e.code}: ${e.detail || e.title}`).join(' / ')); return j.data;
 }
 process.on('uncaughtException', e => stop(e.message));
@@ -32,7 +32,7 @@ await step('이름과 분류', async () => {
 });
 let loc; await step('소개 글과 키워드', async () => {
   const v = (await api(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`))[0]; console.log('버전', JSON.stringify(v.attributes)); await patch('appStoreVersions', v.id, { versionString: '1.0.0' });
-  loc = (await api(`/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`)).find(x => x.attributes.locale === 'ko'); await patch('appStoreVersionLocalizations', loc.id, { description: part('설명'), keywords: part('키워드'), promotionalText: part('프로모션 텍스트'), supportUrl: HOME + 'support/' });
+  loc = (await api(`/v1/appStoreVersions/${v.id}/appStoreVersionLocalizations`)).find(x => x.attributes.locale === 'ko'); await patch('appStoreVersionLocalizations', loc.id, { description: part('설명'), keywords: part('키워드'), promotionalText: part('프로모션 텍스트'), supportUrl: HOME + 'support/', marketingUrl: HOME + 'support/' });
 });
 for (const [kind, type] of [['iphone', 'APP_IPHONE_67'], ['ipad', 'APP_IPAD_PRO_3GEN_129']]) await step('스크린샷 ' + kind, async () => {
   let set = (await api(`/v1/appStoreVersionLocalizations/${loc.id}/appScreenshotSets`)).find(x => x.attributes.screenshotDisplayType === type); set ||= await api('/v1/appScreenshotSets', 'POST', { type: 'appScreenshotSets', attributes: { screenshotDisplayType: type }, relationships: { appStoreVersionLocalization: rel('appStoreVersionLocalizations', loc.id) } });
@@ -41,25 +41,8 @@ for (const [kind, type] of [['iphone', 'APP_IPHONE_67'], ['ipad', 'APP_IPAD_PRO_
     for (const o of s.attributes.uploadOperations) { const r = await fetch(o.url, { method: o.method, headers: Object.fromEntries(o.requestHeaders.map(h => [h.name, h.value])), body: f.subarray(o.offset, o.offset + o.length) }); if (!r.ok) throw new Error(fileName + ' 올리기 ' + r.status); }
     await patch('appScreenshots', s.id, { uploaded: true, sourceFileChecksum: createHash('md5').update(f).digest('hex') }); n++; } return `${n}장 올림, 이미 있던 것 ${have.length}장`;
 });
-await step('앱 내 구입', async () => {
-  const productId = ID + '.full'; let p = (await api(`/v1/apps/${app.id}/inAppPurchasesV2?limit=200`)).find(x => x.attributes.productId === productId), made = !p;
-  p ||= await api('/v2/inAppPurchases', 'POST', { type: 'inAppPurchases', attributes: { name: 'Full Version', productId, inAppPurchaseType: 'NON_CONSUMABLE', reviewNote: part('심사 메모') }, relationships: { app: rel('apps', app.id) } });
-  if (!(await api(`/v2/inAppPurchases/${p.id}/inAppPurchaseLocalizations`)).some(x => x.attributes.locale === 'ko')) await api('/v1/inAppPurchaseLocalizations', 'POST', { type: 'inAppPurchaseLocalizations', attributes: { locale: 'ko', name: '유료 버전', description: '챕터 2부터 6까지와 별의 탑을 모두 엽니다' }, relationships: { inAppPurchaseV2: rel('inAppPurchases', p.id) } }); return made ? '만듦' : '이미 있음';
-});
 // ── 가격, 국가, 등급, 심사 자료 ──
 const link = (type, ids) => ({ data: ids.map(id => ({ type, id })) }), KOR = rel('territories', 'KOR'), won = p => +p.attributes.customerPrice;
-const iap = (await api(`/v1/apps/${app.id}/inAppPurchasesV2?limit=200`)).find(x => x.attributes.productId === ID + '.full');
-await step('유료 버전 가격', async () => {
-  const pts = (await api(`/v2/inAppPurchases/${iap.id}/pricePoints?filter[territory]=KOR&limit=8000`)).sort((x, y) => won(x) - won(y)), p = pts.find(x => won(x) >= 1000); console.log('고를 수 있는 가격', pts.slice(0, 14).map(won).join(' '));
-  await api('/v1/inAppPurchasePriceSchedules', 'POST', { type: 'inAppPurchasePriceSchedules', relationships: { inAppPurchase: rel('inAppPurchases', iap.id), baseTerritory: KOR, manualPrices: link('inAppPurchasePrices', ['${p}']) } }, [{ type: 'inAppPurchasePrices', id: '${p}', attributes: { startDate: null }, relationships: { inAppPurchaseV2: rel('inAppPurchases', iap.id), inAppPurchasePricePoint: rel('inAppPurchasePricePoints', p.id) } }]); return won(p) + '원';
-});
-await step('유료 버전 판매 국가', async () => { await api('/v1/inAppPurchaseAvailabilities', 'POST', { type: 'inAppPurchaseAvailabilities', attributes: { availableInNewTerritories: false }, relationships: { inAppPurchase: rel('inAppPurchases', iap.id), availableTerritories: link('territories', ['KOR']) } }); return '한국'; });
-await step('구매 화면 사진', async () => {
-  const old = await api(`/v2/inAppPurchases/${iap.id}/appStoreReviewScreenshot`).catch(() => null); if (old) return '이미 있음';
-  const f = readFileSync(new URL('../store/iap-review.png', import.meta.url)), t = 'inAppPurchaseAppStoreReviewScreenshots', s = await api('/v1/' + t, 'POST', { type: t, attributes: { fileName: 'iap-review.png', fileSize: f.length }, relationships: { inAppPurchaseV2: rel('inAppPurchases', iap.id) } });
-  for (const o of s.attributes.uploadOperations) { const r = await fetch(o.url, { method: o.method, headers: Object.fromEntries(o.requestHeaders.map(h => [h.name, h.value])), body: f.subarray(o.offset, o.offset + o.length) }); if (!r.ok) throw new Error('올리기 ' + r.status); }
-  await patch(t, s.id, { uploaded: true, sourceFileChecksum: createHash('md5').update(f).digest('hex') });
-});
 await step('앱 가격', async () => {
   const p = (await api(`/v1/apps/${app.id}/appPricePoints?filter[territory]=KOR&limit=200`)).find(x => won(x) === 0);
   await api('/v1/appPriceSchedules', 'POST', { type: 'appPriceSchedules', relationships: { app: rel('apps', app.id), baseTerritory: KOR, manualPrices: link('appPrices', ['${a}']) } }, [{ type: 'appPrices', id: '${a}', attributes: { startDate: null }, relationships: { appPricePoint: rel('appPricePoints', p.id) } }]); return '무료';
@@ -71,21 +54,27 @@ await step('앱 출시 국가', async () => {
 });
 await step('연령 등급', async () => {
   const info = (await api(`/v1/apps/${app.id}/appInfos`)).find(x => !/READY_FOR_(SALE|DISTRIBUTION)|REPLACED/.test(x.attributes.state || x.attributes.appStoreState)), a = await api(`/v1/appInfos/${info.id}/ageRatingDeclaration`), v = {};
-  for (const k of ['advertising', 'gambling', 'healthOrWellnessTopics', 'lootBox', 'messagingAndChat', 'parentalControls', 'ageAssurance', 'socialMedia', 'socialMediaAgeRestricted', 'sharedLocation', 'datingAndRelationships', 'unrestrictedWebAccess', 'userGeneratedContent']) v[k] = false;
+  v.advertising = true; for (const k of ['gambling', 'healthOrWellnessTopics', 'lootBox', 'messagingAndChat', 'parentalControls', 'ageAssurance', 'socialMedia', 'socialMediaAgeRestricted', 'sharedLocation', 'datingAndRelationships', 'unrestrictedWebAccess', 'userGeneratedContent']) v[k] = false;
   for (const k of ['alcoholTobaccoOrDrugUseOrReferences', 'contests', 'gamblingSimulated', 'gunsOrOtherWeapons', 'medicalOrTreatmentInformation', 'profanityOrCrudeHumor', 'sexualContentGraphicAndNudity', 'sexualContentOrNudity', 'horrorOrFearThemes', 'matureOrSuggestiveThemes', 'violenceRealisticProlongedGraphicOrSadistic', 'violenceRealistic']) v[k] = 'NONE';
   v.violenceCartoonOrFantasy = 'FREQUENT'; await patch('ageRatingDeclarations', a.id, v); const n = (await api(`/v1/apps/${app.id}/appInfos`)).find(x => x.id === info.id).attributes; return `Apple ${n.appStoreAgeRating}, 한국 ${n.koreaAgeRating}`;
 });
 await step('제3자 콘텐츠', () => patch('apps', app.id, { contentRightsDeclaration: 'DOES_NOT_USE_THIRD_PARTY_CONTENT' }).then(() => '없음'));
 let me; await step('저작권', async () => { me = (await api('/v1/users?limit=200')).find(x => x.attributes.roles.includes('ACCOUNT_HOLDER')).attributes; const v = (await api(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`))[0]; await patch('appStoreVersions', v.id, { copyright: `2026 ${me.lastName}${/[가-힣]/.test(me.lastName) ? '' : ' '}${me.firstName}` }); });
+const now = readFileSync(new URL('build-number.txt', import.meta.url), 'utf8').trim(), test = readFileSync(new URL('ads.json', import.meta.url), 'utf8').includes('3940256099942544');
 await step('빌드 연결', async () => {
-  const b = (await api(`/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=5`)).find(x => x.attributes.processingState === 'VALID'); if (!b) return '처리 끝난 빌드 없음';
-  const v = (await api(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`))[0]; await patch('appStoreVersions', v.id, null, { build: rel('builds', b.id) }); return '빌드 ' + b.attributes.version;
+  const v = (await api(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`))[0], put = data => api(`/v1/appStoreVersions/${v.id}/relationships/build`, 'PATCH', data);
+  if (test) { await put(null); return '시험 광고 빌드라 심사용으로 붙이지 않음 (예전 빌드도 뗌)'; }
+  const b = (await api(`/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=10`)).find(x => x.attributes.version === now && x.attributes.processingState === 'VALID'); if (!b) return `빌드 ${now} 처리 중. 끝나면 다시 돌려야 함`;
+  await put({ type: 'builds', id: b.id }); return '빌드 ' + now;
+});
+await step('심사 메모', async () => {
+  const v = (await api(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`))[0], t = 'appStoreReviewDetails', at = { notes: part('심사 메모'), demoAccountRequired: false }, d = await api(`/v1/appStoreVersions/${v.id}/appStoreReviewDetail`).catch(() => null);
+  if (d) await patch(t, d.id, at); else await api('/v1/' + t, 'POST', { type: t, attributes: at, relationships: { appStoreVersion: rel('appStoreVersions', v.id) } }); const c = d?.attributes || {}; return c.contactPhone && c.contactEmail ? '완료, 연락처 있음' : '완료, 연락처는 아직 없음';
 });
 await step('TestFlight', async () => {
   let g = (await api(`/v1/apps/${app.id}/betaGroups?limit=50`)).find(x => x.attributes.isInternalGroup); g ||= await api('/v1/betaGroups', 'POST', { type: 'betaGroups', attributes: { name: '내부 테스트', isInternalGroup: true, hasAccessToAllBuilds: true }, relationships: { app: rel('apps', app.id) } });
   if ((await api(`/v1/betaGroups/${g.id}/betaTesters?limit=10`)).length) return '테스터 이미 있음';
   await api('/v1/betaTesters', 'POST', { type: 'betaTesters', attributes: { email: me.username, firstName: me.firstName, lastName: me.lastName }, relationships: { betaGroups: link('betaGroups', [g.id]) } }); return '계정 주인 초대함';
 });
-await step('유료 버전 상태', async () => (await api(`/v2/inAppPurchases/${iap.id}`)).attributes.state);
 await step('올라온 빌드', async () => (await api(`/v1/builds?filter[app]=${app.id}&limit=5`)).map(x => x.attributes.version + ' ' + x.attributes.processingState).join(', ') || '아직 없음');
 process.exit(bad ? 1 : 0);

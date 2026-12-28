@@ -1,5 +1,5 @@
 'use strict';
-// 게임 진행 상태, 능력치, 저장, 결제 다리
+// 게임 진행 상태, 능력치, 저장, 앱 다리(기기 저장소와 광고)
 let G = null;
 const newHero = (id, lv, eq) => { const h = { id, lv, exp: 0, hp: 1, mp: 1, eq: { w: null, a: null, c: null, ...eq } }; const s = stat(h); h.hp = s.max; h.mp = s.mmax; return h; };
 function stat(h) {
@@ -50,13 +50,11 @@ function applyOpt() { Snd.vol.m = opt.m; Snd.vol.s = opt.s; Snd.apply(); }
 const mapName = m => MAPS[m]?.n || '';
 const hms = t => `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`;
 
-// ── 네이티브 앱 다리 ── 웹에서는 결제 없이 시험용으로 열린다.
+// ── 네이티브 앱 다리 ── 웹에서는 아무 일도 하지 않는다.
 const Native = (() => {
   const C = window.Capacitor, on = !!(C && C.isNativePlatform && C.isNativePlatform()), P = on ? C.Plugins : {};
-  let price = '';
-  const owns = async () => { const r = await P.NativePurchases.getPurchases({ productType: 'inapp', onlyCurrentEntitlements: true }); return r.purchases.some(t => t.productIdentifier === GAME.product && !t.revocationDate); };
   return {
-    on, get price() { return price; },
+    on, P,
     mirror(k, v) { if (on && P.Preferences) P.Preferences.set({ key: k, value: v }).catch(() => { }); },
     async boot() {
       if (!on) return;
@@ -64,31 +62,32 @@ const Native = (() => {
         const { keys } = await P.Preferences.keys();
         for (const k of keys) { const { value } = await P.Preferences.get({ key: k }); if (value && !localStorage.getItem(k)) localStorage.setItem(k, value); }
       } catch (e) { console.warn(e); }
-      try { const { product } = await P.NativePurchases.getProduct({ productIdentifier: GAME.product, productType: 'inapp' }); price = product.priceString; } catch (e) { console.warn(e); }
-      try { store.set('ashenstar.full', await owns() ? '1' : '0'); } catch (e) { console.warn(e); }
-    },
-    full: () => store.get('ashenstar.full') === '1',
-    async buy() {
-      if (!on) { store.set('ashenstar.full', '1'); return 'ok'; }
-      try { const t = await P.NativePurchases.purchaseProduct({ productIdentifier: GAME.product, productType: 'inapp', quantity: 1 }); if (t && t.transactionId) { store.set('ashenstar.full', '1'); return 'ok'; } return 'fail'; }
-      catch (e) { return /cancel/i.test(String(e && e.message)) ? 'cancel' : 'fail'; }
-    },
-    async restore() {
-      if (!on) return this.full();
-      try { await P.NativePurchases.restorePurchases(); if (await owns()) { store.set('ashenstar.full', '1'); return true; } } catch (e) { console.warn(e); }
-      return false;
     }
   };
 })();
-const TXT = '챕터 1은 무료입니다. 유료 버전을 구매하면 챕터 2부터 6까지, 그리고 별의 탑까지 모두 열립니다. 새로운 동료 도른과 피오를 만나고, 잿빛 기사의 비밀을 밝혀 보세요. 한 번만 구매하면 광고 없이 끝까지 즐길 수 있습니다.';
-async function paywall() {
-  if (Native.full() || FAST) return true;
-  for (; ;) {
-    const L = wrap(TXT, W - 40), bh = 100 + L.length * 14, y = Math.max(4, Math.floor((H - bh - 74) / 2));
-    const under = () => { g.fillStyle = 'rgba(10,6,18,.8)'; g.fillRect(0, 0, W, H); box(8, y, W - 16, bh); txt('TO BE CONTINUED', W / 2, y + 10, '#ffe08a', { f: FB, al: 'center' }); ['dorn', 'pio', 'yura'].forEach((f, i) => g.drawImage(FACE[f], W / 2 - 88 + i * 60, y + 26)); L.forEach((s, i) => txt(s, 20, y + 88 + i * 14)); };
-    const r = await menu([{ t: '유료 버전 구매하기', r: Native.on ? Native.price : '시험판 무료' }, { t: '이전 구매 내역 불러오기' }, { t: '나중에' }], { y: y + bh + 4, w: W - 16, under });
-    if (r === 0) { const s = await Native.buy(); if (s === 'ok') { Snd.fx('lamp'); await notice('구매가 완료되었습니다. 이제 마지막 이야기까지 모두 즐길 수 있습니다. 고맙습니다!'); return true; } if (s === 'fail') await notice('구매가 완료되지 않았습니다. 잠시 후 다시 시도해 주세요.'); }
-    else if (r === 1) { if (await Native.restore()) { await notice('이전 구매를 확인했습니다. 모든 이야기가 열렸습니다.'); return true; } await notice('이전에 구매한 내역이 없습니다.'); }
-    else return false;
-  }
-}
+
+// ── 하단 배너 광고 하나 ── 앱에서만 뜬다. 광고 번호와 크기는 app/ads.json 에서 정하고, 앱을 만들 때 window.ADS 로 들어온다.
+// 배너는 게임 화면 위에 덮이므로, 뜬 높이만큼 --ad 로 게임을 위로 밀어 단추를 가리지 않게 한다.
+const Ads = (() => {
+  const A = Native.P.AdMob, cfg = window.ADS; let npa = true, w = 0, t = 0, seq = 0;
+  const space = h => { h = Math.min(120, Math.max(0, Math.round(+h || 0))); document.documentElement.style.setProperty('--ad', h ? h + 8 + 'px' : '0px'); document.body.classList.toggle('ads', h > 0); };
+  const show = async () => { clearTimeout(t); const n = ++seq; w = innerWidth; try { await A.removeBanner(); } catch { } if (n !== seq) return; try { await A.showBanner({ adId: cfg.banner, adSize: cfg.size, position: 'BOTTOM_CENTER', margin: 0, npa }); } catch (e) { console.warn(e); again(); } };
+  const again = () => { clearTimeout(t); t = setTimeout(show, 60000); };
+  return {
+    space,
+    async boot() {
+      if (!A || !cfg) return;
+      try { // 추적 동의를 먼저 묻고, 답을 받은 뒤에야 광고를 부른다. 거절하면 맞춤이 아닌 광고만 부른다.
+        let s = (await A.trackingAuthorizationStatus()).status;
+        if (s === 'notDetermined' && cfg.ask !== false) { await A.requestTrackingAuthorization(); s = (await A.trackingAuthorizationStatus()).status; }
+        npa = s !== 'authorized';
+      } catch (e) { console.warn(e); }
+      try {
+        await A.initialize({ maxAdContentRating: 'ParentalGuidance' });
+        A.addListener('bannerAdSizeChanged', q => space(q.height)); A.addListener('bannerAdFailedToLoad', () => { space(0); again(); });
+        addEventListener('resize', () => { if (Math.abs(innerWidth - w) > 40) { w = innerWidth; clearTimeout(t); t = setTimeout(show, 400); } });
+        await show();
+      } catch (e) { console.warn(e); }
+    }
+  };
+})();

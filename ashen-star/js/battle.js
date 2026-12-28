@@ -120,7 +120,7 @@ async function tidy() {
     const k = (max - h.hp >= 90 ? ['herb2', 'herb3', 'herb'] : ['herb', 'herb2']).find(has); if (!k) break; give(k, -1); h.hp = Math.min(max, h.hp + IT[k].hp); used[k] = (used[k] || 0) + 1;
   }
   if (FAST) return; const l = Object.entries(used).map(([k, n]) => `${IT[k].n} ${n}개`);
-  if (G.party.some(h => h.hp < stat(h).max * .4)) toast('회복 아이템이 부족합니다. 별등에서 쉬어 가세요'); else if (l.length) toast(l.join(', ') + ' 사용'); else if (healed) toast('세라가 동료를 치유했습니다');
+  if (G.party.some(h => h.hp < stat(h).max * .4)) toast('회복 아이템이 부족해요. 별등에서 쉬세요'); else if (l.length) toast(l.join(', ') + ' 사용'); else if (healed) toast('세라가 동료를 치유했습니다');
 }
 async function reward(ids) {
   const e = ids.map(i => ({ ...EN[i], lv: B.lvl || EN[i].lv })), xp = e.reduce((s, x) => s + Math.round((7 + x.lv * 4.2) * (x.boss ? 4 : 1)), 0), gold = e.reduce((s, x) => s + Math.round((5 + x.lv * 3) * (x.boss ? 6 : 1) * rnd(.85, 1.15)), 0) + B.stole;

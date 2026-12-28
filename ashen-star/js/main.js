@@ -62,6 +62,6 @@ function render() {
 async function boot() {
   buildSprites(); buildObjects(); buildFaces(); fit(); addEventListener('resize', fit); try { new ResizeObserver(fit).observe(cv.parentElement); } catch { }
   try { await Promise.all(['12px G11', '12px G11B', '10px G9'].map(f => document.fonts.load(f, '가나다 abc'))); } catch { }
-  await Native.boot(); try { Object.assign(opt, JSON.parse(store.get('ashenstar.opt')) || {}); } catch { } applyOpt(); requestAnimationFrame(frame); toTitle();
+  await Native.boot(); try { Object.assign(opt, JSON.parse(store.get('ashenstar.opt')) || {}); } catch { } applyOpt(); requestAnimationFrame(frame); toTitle(); setTimeout(Ads.boot, 1200);
 }
 boot();

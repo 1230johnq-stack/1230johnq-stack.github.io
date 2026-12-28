@@ -43,7 +43,7 @@ const MAPS = {
       if (F('catq') && !F('cat')) m.npc('cat', 26, 24, async n => { await convo([['cat', '…야옹?'], ['rian', '노란 고양이. 네가 나비구나? 동생이 걱정하고 있어.']]); G.F.cat = 1; M.npcs.splice(M.npcs.indexOf(n), 1); await notice('나비가 가방 속으로 쏙 들어왔다.'); }, { fix: 1 });
       if (!F('sera')) { m.npc('sera', 8, 17, () => { }, { fix: 1 }); m.npc('slime', 7, 16, () => { }, { fix: 1, dir: 2 }); m.npc('slime', 9, 16, () => { }, { fix: 1 }); m.trig(6, 13, 6, 2, () => !F('sera'), meetSera); }
       m.trig(17, 27, 3, 1, () => !F('ch1'), async () => { await narr('아직 솔미르의 별등이 꺼져 있다. 마을을 두고 떠날 수는 없다.'); step(3); P.t = 1; });
-      m.warp(17, 31, 3, 1, 'belport', 17, 1, 0, () => paywall());
+      m.warp(17, 31, 3, 1, 'belport', 17, 1, 0);
       m.forest(['tree', 'tree', 'tree2']);
       m.mon(12, 8, ['slime', 'slime']).mon(9, 11, ['slime', 'mush']).mon(18, 20, ['mush', 'slime', 'slime']).mon(21, 17, ['wolf', 'slime2']).mon(27, 11, ['wolf', 'wolf']).mon(17, 24, ['mush', 'mush', 'slime2']).mon(24, 24, ['wolf', 'mush']).mon(4, 19, ['slime2', 'slime2']);
     } },
