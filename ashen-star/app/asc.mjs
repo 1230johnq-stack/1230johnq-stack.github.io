@@ -42,6 +42,18 @@ if (process.argv[2] === 'submit') {
   say('notice', '제출함: ' + (await api(`/v1/reviewSubmissions/${sub.id}`)).attributes.state + ', 버전 ' + (await api(`/v1/appStoreVersions/${v.id}`)).attributes.appVersionState); process.exit(0);
 }
 
+// ── TestFlight 점검 ── 누가 받을 수 있는지 보고, 아직 안 받은 테스터에게 초대를 다시 보낸다. 이메일과 이름은 찍지 않는다
+if (process.argv[2] === 'beta') {
+  for (const b of await api(`/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=5`)) { const d = await api(`/v1/builds/${b.id}/buildBetaDetail`).catch(e => ({ attributes: { internalBuildState: e.message } })); say('notice', `빌드 ${b.attributes.version} ${b.attributes.processingState}, 만료 ${b.attributes.expired}, 내부 ${d.attributes.internalBuildState}`); }
+  const me = (await api('/v1/users?limit=200')).find(x => x.attributes.roles.includes('ACCOUNT_HOLDER')).attributes.username.toLowerCase();
+  for (const g of await api(`/v1/apps/${app.id}/betaGroups?limit=50`)) {
+    say('notice', `모둠 내부 ${g.attributes.isInternalGroup}, 모든 빌드 ${g.attributes.hasAccessToAllBuilds}, 빌드 ${(await api(`/v1/betaGroups/${g.id}/builds?limit=20`)).map(x => x.attributes.version)}`);
+    for (const t of await api(`/v1/betaGroups/${g.id}/betaTesters?limit=20`)) { say('notice', `테스터 상태 ${t.attributes.state}, 초대 ${t.attributes.inviteType}, 계정 주인 메일과 같음 ${(t.attributes.email || '').toLowerCase() === me}`);
+      if (!/INSTALLED/.test(t.attributes.state || '')) await api('/v1/betaTesterInvitations', 'POST', { type: 'betaTesterInvitations', relationships: { app: rel('apps', app.id), betaTester: rel('betaTesters', t.id) } }).then(() => say('notice', '초대 다시 보냄'), e => say('warning', '초대 못 보냄 ' + e.message.replace(/\S+@\S+/g, '…'))); }
+  }
+  process.exit(0);
+}
+
 // ── 심사 메모만 바꾸기 ── 심사 중이거나 반려된 뒤에도 다른 칸은 건드리지 않는다
 if (process.argv[2] === 'notes') {
   const notes = readFileSync(new URL('../store/listing.md', import.meta.url), 'utf8').split('**심사 메모**')[1].split(/\n\*\*/)[0].trim(), v = (await api(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`))[0], d = await api(`/v1/appStoreVersions/${v.id}/appStoreReviewDetail`);
