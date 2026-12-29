@@ -73,7 +73,7 @@ No login, setup or sample files are needed.
 All chapters are unlocked by playing. Nothing is locked behind payment.
 
 4. EXTERNAL SERVICES
-Google AdMob only, for one banner ad at the bottom of the screen. It is not needed for the game to work. There is no server, authentication service, payment processor, data provider or AI service in the app. Saves stay on the device.
+Google AdMob only, for one banner ad at the bottom of the screen. It is not needed for the game to work. There is no server, authentication service, payment processor, data provider or AI service in the app. Saves stay on the device. The ad unit is new, so the banner may not be filled yet. When no ad is available, the game uses that space instead, as seen in the recording.
 
 5. REGIONAL DIFFERENCES
 None. The app is currently offered only in South Korea, in Korean, and works the same everywhere.
