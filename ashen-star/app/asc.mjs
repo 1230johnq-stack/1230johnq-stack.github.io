@@ -42,6 +42,13 @@ if (process.argv[2] === 'submit') {
   say('notice', '제출함: ' + (await api(`/v1/reviewSubmissions/${sub.id}`)).attributes.state + ', 버전 ' + (await api(`/v1/appStoreVersions/${v.id}`)).attributes.appVersionState); process.exit(0);
 }
 
+// ── 심사 메모만 바꾸기 ── 심사 중이거나 반려된 뒤에도 다른 칸은 건드리지 않는다
+if (process.argv[2] === 'notes') {
+  const notes = readFileSync(new URL('../store/listing.md', import.meta.url), 'utf8').split('**심사 메모**')[1].split(/\n\*\*/)[0].trim(), v = (await api(`/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS`))[0], d = await api(`/v1/appStoreVersions/${v.id}/appStoreReviewDetail`);
+  say('notice', '버전 상태 ' + v.attributes.appVersionState); for (const x of await api(`/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=20`)) say('notice', '제출 상태 ' + x.attributes.state);
+  await patch('appStoreReviewDetails', d.id, { notes }); say('notice', '심사 메모 ' + ((await api(`/v1/appStoreVersions/${v.id}/appStoreReviewDetail`)).attributes.notes === notes ? '바뀜' : '안 바뀜')); process.exit(0);
+}
+
 // ── 등록 내용 ── store/listing.md 의 굵은 제목 아래 글을 그대로 쓴다
 const md = readFileSync(new URL('../store/listing.md', import.meta.url), 'utf8'), part = h => md.split(`**${h}**`)[1].split(/\n\*\*/)[0].trim(), HOME = 'https://1230johnq-stack.github.io/ashen-star/';
 let bad = 0; const step = async (n, f) => { try { const r = await f(); say('notice', n + ': ' + (r || '완료')); } catch (e) { bad++; say('error', n + ': ' + e.message); } };

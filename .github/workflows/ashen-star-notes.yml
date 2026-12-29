@@ -1,0 +1,18 @@
+name: ashen-star review notes
+# ashen-star/app/notes-run.txt 를 바꿔 올릴 때만 돈다. 심사 메모만 바꾼다.
+on:
+  push:
+    paths: ['ashen-star/app/notes-run.txt']
+permissions:
+  contents: read
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: node ashen-star/app/asc.mjs notes
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
